@@ -3,20 +3,16 @@ import { CreditTransactionType } from "@/lib/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 import { ITINERARY_GENERATION_COST } from "@/utils/constants";
 
-
 type AddCreditsInput = {
   userId: string;
   amount: number;
-  type:
-    | 'FREE_ALLOCATION'
-    | 'SUBSCRIPTION_ALLOCATION'
-    | 'PURCHASE';
+  type: "FREE_ALLOCATION" | "SUBSCRIPTION_ALLOCATION" | "PURCHASE";
   description: string;
   referenceId: string;
 };
 
 async function executeTransaction<T>(
-  callback: (tx: Prisma.TransactionClient) => Promise<T>
+  callback: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -54,17 +50,15 @@ export async function getCreditBalance(userId: string) {
     subscriptionCredits: user.subscriptionCredits,
     purchasedCredits: user.purchasedCredits,
 
-    totalCredits:
-      user.subscriptionCredits + user.purchasedCredits,
+    totalCredits: user.subscriptionCredits + user.purchasedCredits,
   };
 }
 
 export async function deductCredits(
   userId: string,
   amount: number = ITINERARY_GENERATION_COST,
-  referenceId: string
+  referenceId: string,
 ) {
-
   if (!referenceId) {
     throw new Error("Reference ID is required");
   }
@@ -99,22 +93,17 @@ export async function deductCredits(
       throw new Error("User not found");
     }
 
-    const totalCredits =
-      user.subscriptionCredits + user.purchasedCredits;
+    const totalCredits = user.subscriptionCredits + user.purchasedCredits;
 
     if (totalCredits < amount) {
       throw new Error("Insufficient credits");
     }
 
     // Deduct subscription credits first
-    const subscriptionDeduction = Math.min(
-      user.subscriptionCredits,
-      amount
-    );
+    const subscriptionDeduction = Math.min(user.subscriptionCredits, amount);
 
     // Remaining amount comes from purchased credits
-    const purchasedDeduction =
-      amount - subscriptionDeduction;
+    const purchasedDeduction = amount - subscriptionDeduction;
 
     await tx.user.update({
       where: { id: userId },
@@ -153,7 +142,6 @@ export async function addCredits({
   description,
   referenceId,
 }: AddCreditsInput) {
-
   if (!referenceId) {
     throw new Error("Reference ID is required");
   }
@@ -199,6 +187,15 @@ export async function addCredits({
               increment: amount,
             },
           },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        plan: true,
+        subscriptionCredits: true,
+        purchasedCredits: true,
+        createdAt: true,
+      },
     });
 
     return tx.creditTransaction.create({
@@ -219,7 +216,7 @@ export async function addCredits({
 
 export async function refundCredits(
   userId: string,
-  generationTransactionId: string
+  generationTransactionId: string,
 ) {
   return executeTransaction(async (tx) => {
     const generation = await tx.creditTransaction.findUnique({

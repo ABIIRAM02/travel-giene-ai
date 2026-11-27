@@ -6,6 +6,9 @@ import { registerUser } from "@/services/server/auth.service";
 import { AppError } from "@/lib/errors/app-error";
 import { setAuthCookie } from "@/utils/auth-cookie";
 import { generateToken } from "@/lib/jwt";
+import { addCredits } from "@/services/server/credit.service";
+import { FREE_ALLOCATION_CREDITS } from "@/utils/constants";
+import { CreditTransactionType } from "@/lib/generated/prisma/enums";
 
 export async function POST(request: Request) {
   try {
