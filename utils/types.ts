@@ -1,3 +1,4 @@
+import { CreditTransactionType } from "@/lib/generated/prisma/enums";
 import { Itinerary } from "@/validators/itinerary.schema";
 
 export type tripSelect = {
@@ -97,3 +98,27 @@ export type WeatherForecastResult = {
   days: WeatherForecastDay[];
   message?: string;
 };
+
+export type CreditTransaction = {
+    transactions: {
+        id: string;
+        type: CreditTransactionType;
+        createdAt: Date;
+        amount: number;
+        description: string | null;
+        subscriptionDelta: number;
+        purchasedDelta: number;
+        creditChanges: number
+    }[];
+    pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
+}
+
+export type TransactionResponse = {
+  message:string;
+  creditTransactions: CreditTransaction
+}

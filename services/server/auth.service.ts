@@ -56,9 +56,10 @@ export async function registerUser(data: RegisterInput) {
     await tx.creditTransaction.create({
       data: {
         userId: createdUser.id,
-        amount: FREE_ALLOCATION_CREDITS,
-        type: CreditTransactionType.FREE_ALLOCATION,
-        description: "Free credits for user registration",
+        creditChanges: FREE_ALLOCATION_CREDITS,
+        amount: 0,
+        type: CreditTransactionType.REGISTRATION,
+        description: "Free Registration Credits",
         referenceId: `free-registration:${createdUser.id}`,
         subscriptionDelta: FREE_ALLOCATION_CREDITS,
         purchasedDelta: 0,
@@ -95,11 +96,11 @@ export async function loginUser(data: LoginInput) {
 
   // Return created user
   return {
-      id: true,
-      name: true,
-      email: true,
-      plan: true,
-      subscriptionCredits: true,
-      purchasedCredits: true,
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      plan: user.plan,
+      subscriptionCredits: user.subscriptionCredits,
+      purchasedCredits: user.purchasedCredits,
     };
 }

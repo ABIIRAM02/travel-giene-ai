@@ -7,6 +7,17 @@ export const userSelect = {
   purchasedCredits: true,
 } as const;
 
+export const transactionSelect = {
+  id: true,
+  amount: true,
+  type: true,
+  description: true,
+  subscriptionDelta: true,
+  purchasedDelta: true,
+  createdAt: true,
+  creditChanges: true
+} as const;
+
 export const tripSelect = {
   id: true,
   destination: true,

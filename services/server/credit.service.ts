@@ -1,3 +1,5 @@
+import { InsufficientError } from "@/lib/errors/insufficient-error";
+import { NotFoundError } from "@/lib/errors/not-found-error";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { CreditTransactionType } from "@/lib/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
@@ -6,7 +8,8 @@ import { ITINERARY_GENERATION_COST } from "@/utils/constants";
 type AddCreditsInput = {
   userId: string;
   amount: number;
-  type: "FREE_ALLOCATION" | "SUBSCRIPTION_ALLOCATION" | "PURCHASE";
+  credits: number;
+  type: "REGISTRATION" | "SUBSCRIPTION" | "PURCHASE";
   description: string;
   referenceId: string;
 };
@@ -43,7 +46,7 @@ export async function getCreditBalance(userId: string) {
   });
 
   if (!user) {
-    throw new Error("User not found");
+    throw new NotFoundError("User not found");
   }
 
   return {
@@ -56,7 +59,7 @@ export async function getCreditBalance(userId: string) {
 
 export async function deductCredits(
   userId: string,
-  amount: number = ITINERARY_GENERATION_COST,
+  credits: number = ITINERARY_GENERATION_COST,
   referenceId: string,
 ) {
   if (!referenceId) {
@@ -73,7 +76,7 @@ export async function deductCredits(
       if (
         existing.userId !== userId ||
         existing.type !== CreditTransactionType.GENERATION ||
-        existing.amount !== -amount
+        existing.creditChanges !== -credits
       ) {
         throw new Error("Transaction reference conflict");
       }
@@ -90,20 +93,20 @@ export async function deductCredits(
     });
 
     if (!user) {
-      throw new Error("User not found");
+      throw new NotFoundError("User not found");
     }
 
     const totalCredits = user.subscriptionCredits + user.purchasedCredits;
 
-    if (totalCredits < amount) {
-      throw new Error("Insufficient credits");
+    if (totalCredits < credits) {
+      throw new InsufficientError("Insufficient credits");
     }
 
     // Deduct subscription credits first
-    const subscriptionDeduction = Math.min(user.subscriptionCredits, amount);
+    const subscriptionDeduction = Math.min(user.subscriptionCredits, credits);
 
-    // Remaining amount comes from purchased credits
-    const purchasedDeduction = amount - subscriptionDeduction;
+    // Remaining credits comes from purchased credits
+    const purchasedDeduction = credits - subscriptionDeduction;
 
     await tx.user.update({
       where: { id: userId },
@@ -121,13 +124,14 @@ export async function deductCredits(
     return tx.creditTransaction.create({
       data: {
         userId,
-        amount: -amount,
+        amount: 0,
+        creditChanges: -credits,
 
         subscriptionDelta: -subscriptionDeduction,
         purchasedDelta: -purchasedDeduction,
 
         type: CreditTransactionType.GENERATION,
-        description: "AI itinerary generation",
+        description: "Itinerary Generation",
 
         referenceId,
       },
@@ -137,10 +141,11 @@ export async function deductCredits(
 
 export async function addCredits({
   userId,
-  amount,
+  credits,
   type,
   description,
   referenceId,
+  amount
 }: AddCreditsInput) {
   if (!referenceId) {
     throw new Error("Reference ID is required");
@@ -157,7 +162,7 @@ export async function addCredits({
       if (
         existing.userId !== userId ||
         existing.type !== type ||
-        existing.amount !== amount
+        existing.creditChanges !== credits
       ) {
         throw new Error("Transaction reference conflict");
       }
@@ -171,7 +176,7 @@ export async function addCredits({
     });
 
     if (!user) {
-      throw new Error("User not found");
+      throw new NotFoundError("User not found");
     }
 
     await tx.user.update({
@@ -179,12 +184,12 @@ export async function addCredits({
       data: isPurchase
         ? {
             purchasedCredits: {
-              increment: amount,
+              increment: credits,
             },
           }
         : {
             subscriptionCredits: {
-              increment: amount,
+              increment: credits,
             },
           },
       select: {
@@ -201,10 +206,11 @@ export async function addCredits({
     return tx.creditTransaction.create({
       data: {
         userId,
+        creditChanges: credits,
         amount,
 
-        subscriptionDelta: isPurchase ? 0 : amount,
-        purchasedDelta: isPurchase ? amount : 0,
+        subscriptionDelta: isPurchase ? 0 : credits,
+        purchasedDelta: isPurchase ? credits : 0,
 
         type,
         description,
@@ -248,7 +254,7 @@ export async function refundCredits(
     const subscriptionRefund = -generation.subscriptionDelta;
     const purchasedRefund = -generation.purchasedDelta;
 
-    const refundAmount = -generation.amount;
+    const refundCredits = -generation.creditChanges;
 
     await tx.user.update({
       where: { id: userId },
@@ -267,13 +273,14 @@ export async function refundCredits(
       data: {
         userId,
 
-        amount: refundAmount,
+        creditChanges: refundCredits,
+        amount: 0,
 
         subscriptionDelta: subscriptionRefund,
         purchasedDelta: purchasedRefund,
 
         type: CreditTransactionType.REFUND,
-        description: "Refund for failed itinerary generation",
+        description: "Itinerary Generation Refund",
 
         referenceId: refundReferenceId,
       },

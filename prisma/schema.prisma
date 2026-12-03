@@ -14,8 +14,8 @@ enum Plan {
 }
 
 enum CreditTransactionType {
-  FREE_ALLOCATION
-  SUBSCRIPTION_ALLOCATION
+  REGISTRATION
+  SUBSCRIPTION
   PURCHASE
   GENERATION
   REFUND
@@ -98,7 +98,8 @@ model CreditTransaction {
   id          String   @id @default(cuid())
   userId      String
 
-  amount      Int
+  amount      Int @default(0)
+  creditChanges      Int 
   type        CreditTransactionType
   description String?
 
