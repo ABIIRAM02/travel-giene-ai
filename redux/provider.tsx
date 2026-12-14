@@ -1,7 +1,8 @@
 "use client";
 
 import { Provider } from "react-redux";
-import { reduxStore } from "./store";
+import { PersistGate } from "redux-persist/integration/react";
+import { persistor, reduxStore } from "./store";
 
 interface ReduxProviderProps {
   children: React.ReactNode;
@@ -12,7 +13,9 @@ export default function ReduxProvider({
 }: ReduxProviderProps) {
   return (
     <Provider store={reduxStore}>
-      {children}
+      <PersistGate loading={null} persistor={persistor}>
+        {children}
+      </PersistGate>
     </Provider>
   );
 }

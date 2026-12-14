@@ -64,3 +64,13 @@ export const getTransactions = async ({
     },
   };
 };
+
+export const getTransactionById = async (userId:string, stripeId:string) => {
+  return prisma.creditTransaction.findUnique({
+    where:{
+      userId,
+      referenceId: `stripe_session_id:${stripeId}`
+    },
+    select: transactionSelect
+  })
+}

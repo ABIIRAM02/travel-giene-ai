@@ -16,11 +16,15 @@ const tripSlice = createSlice({
 
     setTripsData(state, action) {
       state.tripsData = action.payload;
+    },
+
+    clearTripsData(state) {
+      state.tripsData = [];
     }
     
   },
 });
 
-export const { setTripsData } = tripSlice.actions;
+export const { setTripsData, clearTripsData } = tripSlice.actions;
 
 export default tripSlice.reducer;

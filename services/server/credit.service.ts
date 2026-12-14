@@ -21,6 +21,8 @@ async function executeTransaction<T>(
     try {
       return await prisma.$transaction(callback, {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        maxWait: 10_000,
+        timeout: 15_000,
       });
     } catch (error) {
       const shouldRetry =
@@ -145,7 +147,7 @@ export async function addCredits({
   type,
   description,
   referenceId,
-  amount
+  amount,
 }: AddCreditsInput) {
   if (!referenceId) {
     throw new Error("Reference ID is required");

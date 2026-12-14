@@ -8,6 +8,7 @@ export interface AuthUser {
   email: string;
   credits: number;
   plan: string;
+  isProfileUpdated: boolean;
 }
 
 interface AuthResponse {
@@ -39,4 +40,11 @@ export async function getCurrentUser() {
   return api<AuthResponse>("/api/auth/me", {
     method: "GET",
   });
+}
+
+export async function updateUserById(data:any){
+  return api("/api/user" , {
+    method:'PATCH',
+    body:JSON.stringify(data)
+  })
 }

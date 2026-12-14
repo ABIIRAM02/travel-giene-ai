@@ -6,3 +6,9 @@ export async function fetchTransaction(page:number, limit:number){
         method:'GET'
     })
 }
+
+export async function fetchTransactionById(id:string) {
+  return api(`/api/credits/transactions/${id}`, {
+    method: "GET",
+  });
+}

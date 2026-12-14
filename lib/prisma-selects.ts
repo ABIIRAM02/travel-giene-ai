@@ -5,6 +5,8 @@ export const userSelect = {
   plan: true,
   subscriptionCredits: true,
   purchasedCredits: true,
+  subscription: true,
+  isProfileUpdated: true,
 } as const;
 
 export const transactionSelect = {

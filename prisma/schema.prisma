@@ -82,6 +82,7 @@ model User {
   password  String
 
   plan                Plan @default(FREE)
+  isProfileUpdated    Boolean @default(false)
   subscriptionCredits Int  @default(0)
   purchasedCredits    Int  @default(0)
 
@@ -140,7 +141,10 @@ model Payment {
   id                    String @id @default(cuid())
   userId                String
 
+  stripeCustomerId      String?
+  stripeSubscriptionId  String?
   stripeSessionId       String? @unique
+  stripeInvoiceId       String? @unique
   stripePaymentIntentId String? @unique
 
   amount                Int
@@ -153,4 +157,6 @@ model Payment {
   user User @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])
+  @@index([stripeCustomerId])
+  @@index([stripeSubscriptionId])
 }

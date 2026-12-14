@@ -22,6 +22,7 @@ import {
   Ticket,
   Sparkles,
 } from "lucide-react";
+import { formattedDate } from "@/utils/helpers";
 
 export const TransactionsTable = () => {
   const descriptionIcon = {
@@ -52,13 +53,23 @@ export const TransactionsTable = () => {
   return (
     <div className=" overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <Table className="w-full min-w-175 text-left text-sm table-fixed">
-        <TableHeader className="bg-secondary text-xs" >
+        <TableHeader className="bg-secondary text-xs">
           <TableRow>
-            <TableHead className="w-2/6 px-4 py-3.5 font-semibold text-muted-foreground">Description</TableHead>
-            <TableHead className="w-1/6 px-4 py-3.5 font-semibold text-muted-foreground">Date</TableHead>
-            <TableHead className="w-1/6 px-4 py-3.5 font-semibold text-muted-foreground">Type</TableHead>
-            <TableHead className="w-1/6 px-4 py-3.5 font-semibold text-muted-foreground">Amount</TableHead>
-            <TableHead className="w-1/6 px-4 py-3.5 font-semibold text-muted-foreground">Credits</TableHead>
+            <TableHead className="w-2/6 px-4 py-3.5 font-semibold text-muted-foreground">
+              Description
+            </TableHead>
+            <TableHead className="w-1/6 px-4 py-3.5 font-semibold text-muted-foreground">
+              Date
+            </TableHead>
+            <TableHead className="w-1/6 px-4 py-3.5 font-semibold text-muted-foreground">
+              Type
+            </TableHead>
+            <TableHead className="w-1/6 px-4 py-3.5 font-semibold text-muted-foreground">
+              Amount
+            </TableHead>
+            <TableHead className="w-1/6 px-4 py-3.5 font-semibold text-muted-foreground">
+              Credits
+            </TableHead>
           </TableRow>
         </TableHeader>
 
@@ -80,11 +91,7 @@ export const TransactionsTable = () => {
                 </TableCell>
 
                 <TableCell className="px-4 py-4 text-muted-foreground text-[14px]">
-                  {new Date(transaction.createdAt).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
+                  {formattedDate(transaction.createdAt)}
                 </TableCell>
 
                 <TableCell className="px-4 py-4 text-muted-foreground capitalize">
@@ -92,12 +99,14 @@ export const TransactionsTable = () => {
                 </TableCell>
 
                 <TableCell className="px-4 py-4 font-medium tabular-nums">
-                  ₹{transaction.amount}
+                  ₹{transaction.amount / 100}
                 </TableCell>
 
                 <TableCell className="px-4 py-4 text-muted-foreground  tabular-nums uppercase text-xs">
-                  <span className={`inline-flex justify-center items-center gap-1.5 rounded-full w-24 py-0.5 text-[11px] font-semibold  ${ transaction.creditChanges > 0 ? 'bg-chart-3/10 text-chart-3' : 'bg-chart-4/10 text-chart-4'}`}>
-                  {transaction.creditChanges} Credits
+                  <span
+                    className={`inline-flex justify-center items-center gap-1.5 rounded-full w-24 py-0.5 text-[11px] font-semibold  ${transaction.creditChanges > 0 ? "bg-chart-3/10 text-chart-3" : "bg-chart-4/10 text-chart-4"}`}
+                  >
+                    {transaction.creditChanges} Credits
                   </span>
                 </TableCell>
               </TableRow>

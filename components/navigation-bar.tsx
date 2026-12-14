@@ -3,9 +3,13 @@
 import { appToastError } from "@/lib/errors/toast-error";
 import { useAppDispatch } from "@/redux/hooks";
 import { clearUser } from "@/redux/slices/auth.slice";
+import { clearTripsData } from "@/redux/slices/trip.slice";
+import { clearGenerateItineraryForId } from "@/redux/slices/itinerary.slice";
+import { clearCreditsState } from "@/redux/slices/credit.slice";
 import { logout } from "@/services/client/auth.client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface registerProp {
   isRegister?: boolean;
@@ -17,6 +21,7 @@ const Navbar = ({ isRegister = false, isLandingPage = false }: registerProp) => 
   const router = useRouter();
   const redirect = searchParams.get("redirect");
   const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
 
   const loginLink = redirect
     ? `/login?redirect=${encodeURIComponent(redirect)}`
@@ -31,6 +36,11 @@ const Navbar = ({ isRegister = false, isLandingPage = false }: registerProp) => 
       await logout();
 
       dispatch(clearUser());
+      dispatch(clearTripsData());
+      dispatch(clearGenerateItineraryForId());
+      dispatch(clearCreditsState());
+
+      queryClient.clear(); // removes all queries and mutations
 
       router.replace("/login");
     } catch (error) {
