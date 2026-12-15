@@ -136,7 +136,8 @@ export async function handleSubscriptionInvoicePaid(
     });
   });
 
-  const isInitialSubscription = (invoice.billing_reason === "subscription_create");
+  const isInitialSubscription =
+    invoice.billing_reason === "subscription_create";
 
   if (isInitialSubscription) {
     await prisma.user.update({
@@ -147,8 +148,7 @@ export async function handleSubscriptionInvoicePaid(
 
   // 7. Allocate credits
   const isInitialOrRenewal =
-    isInitialSubscription ||
-    invoice.billing_reason === "subscription_cycle";
+    isInitialSubscription || invoice.billing_reason === "subscription_cycle";
 
   const isUpgrade = invoice.billing_reason === "subscription_update";
 
@@ -197,12 +197,22 @@ export async function handleSubscriptionInvoicePaid(
   );
 }
 
-export async function handleSubscriptionInvoiceFailed(
-  invoice: Stripe.Invoice | any,
-) {
-  // 1. Identify subscription
-  const subscriptionId = getSubscriptionIdFromInvoice(invoice);
+export async function handleSubscriptionInvoiceFailed(invoice: Stripe.Invoice) {
+  // 1. Retrieve the latest invoice from Stripe
+  const latestInvoice = await stripe.invoices.retrieve(invoice.id);
 
+  // A payment might have succeeded after the failure event was created.
+  if (latestInvoice.status === "paid") {
+    console.log(
+      `Invoice ${latestInvoice.id} is already paid. Skipping failure handler.`,
+    );
+    return;
+  }
+
+  // 2. Identify subscription
+  const subscriptionId = getSubscriptionIdFromInvoice(latestInvoice);
+
+  // 3. Retrieve latest Stripe subscription
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
   const userId = subscription.metadata.userId;
@@ -217,53 +227,87 @@ export async function handleSubscriptionInvoiceFailed(
     throw new Error(`Invalid subscription plan: ${subscriptionId}`);
   }
 
-  const customerId = getCustomerId(invoice.customer);
+  const customer = latestInvoice.customer;
+
+  if (!customer) {
+    throw new Error(`Missing customer for invoice: ${latestInvoice.id}`);
+  }
+
+  const customerId = getCustomerId(customer);
   const status = mapSubscriptionStatus(subscription.status);
   const period = getSubscriptionPeriod(subscription);
 
-  // 2. Update subscription and payment
-  await prisma.$transaction(async (tx) => {
-    await tx.subscription.upsert({
-      where: {
-        stripeSubscriptionId: subscriptionId,
-      },
-      create: {
-        userId,
-        stripeCustomerId: customerId,
-        stripeSubscriptionId: subscriptionId,
-        plan,
-        status,
-        ...period,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-      },
-      update: {
-        status,
-        ...period,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-      },
-    });
+  // 4. Update subscription and payment atomically
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.subscription.upsert({
+        where: {
+          stripeSubscriptionId: subscriptionId,
+        },
+        create: {
+          userId,
+          stripeCustomerId: customerId,
+          stripeSubscriptionId: subscriptionId,
+          plan,
+          status,
+          ...period,
+          cancelAtPeriodEnd: subscription.cancel_at_period_end,
+        },
+        update: {
+          status,
+          ...period,
+          cancelAtPeriodEnd: subscription.cancel_at_period_end,
+        },
+      });
 
-    await tx.payment.upsert({
-      where: {
-        stripeInvoiceId: invoice.id,
-      },
-      create: {
-        userId,
-        stripeCustomerId: customerId,
-        stripeSubscriptionId: subscriptionId,
-        stripeInvoiceId: invoice.id,
-        amount: invoice.amount_due,
-        currency: invoice.currency.toUpperCase(),
-        status: PaymentStatus.FAILED,
-      },
-      update: {
-        amount: invoice.amount_due,
-        status: PaymentStatus.FAILED,
-      },
-    });
-  });
+      // 5. Check existing payment
+      const existingPayment = await tx.payment.findUnique({
+        where: {
+          stripeInvoiceId: latestInvoice.id,
+        },
+      });
 
-  console.log(`Subscription payment failed: ${invoice.id}`);
+      // Never downgrade a successful payment
+      if (existingPayment?.status === PaymentStatus.SUCCEEDED) {
+        console.log(
+          `Payment ${latestInvoice.id} is already successful. Skipping failure update.`,
+        );
+        return;
+      }
+
+      // 6. Create or update failed payment
+      if (!existingPayment) {
+        await tx.payment.create({
+          data: {
+            userId,
+            stripeCustomerId: customerId,
+            stripeSubscriptionId: subscriptionId,
+            stripeInvoiceId: latestInvoice.id,
+            amount: latestInvoice.amount_due,
+            currency: latestInvoice.currency.toUpperCase(),
+            status: PaymentStatus.FAILED,
+          },
+        });
+      } else {
+        await tx.payment.update({
+          where: {
+            stripeInvoiceId: latestInvoice.id,
+          },
+          data: {
+            amount: latestInvoice.amount_due,
+            status: PaymentStatus.FAILED,
+          },
+        });
+      }
+    },
+    {
+      isolationLevel: "Serializable",
+      maxWait: 10000,
+      timeout: 15000,
+    },
+  );
+
+  console.log(`Subscription payment failed: ${latestInvoice.id}`);
 }
 
 export async function handleSubscriptionUpdated(
@@ -348,39 +392,51 @@ export async function handleSubscriptionDeleted(
     throw new Error(`Missing userId metadata: ${subscription.id}`);
   }
 
-  await prisma.$transaction(async (tx) => {
-    const existingSubscription = await tx.subscription.findUnique({
-      where: { userId },
-    });
+  await prisma.$transaction(
+    async (tx) => {
+      // 2. Find the user's current subscription
+      const existingSubscription = await tx.subscription.findUnique({
+        where: { userId },
+      });
 
-    // Avoid an old subscription deletion affecting a newer subscription.
-    if (
-      !existingSubscription ||
-      existingSubscription.stripeSubscriptionId !== subscription.id
-    ) {
-      return;
-    }
+      // 3. Ignore old subscription deletion events
+      if (
+        !existingSubscription ||
+        existingSubscription.stripeSubscriptionId !== subscription.id
+      ) {
+        console.log(
+          `Ignoring deletion for outdated subscription: ${subscription.id}`,
+        );
+        return;
+      }
 
-    // 2. Mark subscription as canceled
-    await tx.subscription.update({
-      where: {
-        stripeSubscriptionId: subscription.id,
-      },
-      data: {
-        status: SubscriptionStatus.CANCELED,
-        cancelAtPeriodEnd: false,
-      },
-    });
+      // 4. Mark subscription as canceled
+      await tx.subscription.updateMany({
+        where: {
+          userId,
+          stripeSubscriptionId: subscription.id,
+        },
+        data: {
+          status: SubscriptionStatus.CANCELED,
+          cancelAtPeriodEnd: false,
+        },
+      });
 
-    // 3. Move user to FREE and clear subscription credits
-    await tx.user.update({
-      where: { id: userId },
-      data: {
-        plan: Plan.FREE,
-        subscriptionCredits: 0,
-      },
-    });
-  });
+      // 5. Move user to FREE and clear subscription credits
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          plan: Plan.FREE,
+          subscriptionCredits: 0,
+        },
+      });
+    },
+    {
+      isolationLevel: "Serializable",
+      maxWait: 10000,
+      timeout: 15000,
+    },
+  );
 
   console.log(`Subscription deleted: ${subscription.id}`);
 }

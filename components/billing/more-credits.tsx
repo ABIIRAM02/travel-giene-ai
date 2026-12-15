@@ -47,7 +47,7 @@ const MoreCredits = () => {
   };
 
   useEffect(() => {
-    if (data?.status === "COMPLETED" && session_id !== previousId) {
+    if (data?.status === "COMPLETED" && (!!session_id && session_id !== previousId)) {
       dispatch(setStripeSessionId(session_id));
 
       appToast.success({

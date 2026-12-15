@@ -2,6 +2,7 @@
 
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
+  cancelSubscription,
   changeSubscription,
   manageSubscription,
 } from "@/services/client/subscripe.client";
@@ -25,7 +26,7 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
     }) {
       const user = useAppSelector((state) => state.auth.user) as any;
 
-      const { plan , isProfileUpdated } = user || {isProfileUpdated :false};
+      const { plan, isProfileUpdated } = user || { isProfileUpdated: false };
 
       const currentPlan = plan;
 
@@ -46,20 +47,7 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
 
       useUserPoll(enableUserPoll, setEnableUserPoll);
 
-      const notifyUserPlanChange = async () => {
-        appToast.success({
-          title: `Upgraded to ${currentPlan}`,
-          description: "Your plan has been upgraded and your new monthly credit allowance is ready to use.",
-          closeButton: true,
-        });
-        await updateUserById({ isProfileUpdated: false });
-      };
-
-      useEffect(() => {
-        if (isProfileUpdated && (actionTextInUpperCase === "ADVENTURER")) {
-          notifyUserPlanChange();
-        }
-      }, []);
+      console.log({actionTextInUpperCase, currentPlan})
 
       const handleSubscription = async () => {
         try {
@@ -89,6 +77,17 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
           ) {
             const response = await manageSubscription(actionTextInUpperCase);
             window.location.href = response.checkoutUrl;
+          } else if (
+            currentPlan !== "FREE" &&
+            actionTextInUpperCase === "FREE"
+          ) {
+            console.log('triggered')
+            const response = await cancelSubscription();
+            appToast.success({
+              title: response.message,
+              description: `Your plan will switch to ${actionText} on ${formattedDate(response.subscriptionEndsAt as Date)}. You'll keep your current benefits until then.`,
+              closeButton: true,
+            });
           }
         } catch (err: any) {
           setSelectedPack(null);
@@ -97,6 +96,22 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
           setSelectedPack(null);
         }
       };
+
+      const notifyUserPlanChange = async () => {
+        appToast.success({
+          title: `Upgraded to ${currentPlan}`,
+          description:
+            "Your plan has been upgraded and your new monthly credit allowance is ready to use.",
+          closeButton: true,
+        });
+        await updateUserById({ isProfileUpdated: false });
+      };
+
+      useEffect(() => {
+        if (isProfileUpdated && actionTextInUpperCase === "ADVENTURER") {
+          notifyUserPlanChange();
+        }
+      }, []);
 
       const handleDialog = () => {
         if (actionTextInUpperCase === "ADVENTURER") {
