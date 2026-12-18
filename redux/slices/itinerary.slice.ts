@@ -16,11 +16,18 @@ const itinerarySlice = createSlice({
 
     setGenerateItineraryForId(state, action) {
       state.generateItineraryForId = action.payload;
+    },
+
+    clearGenerateItineraryForId(state) {
+      state.generateItineraryForId = null;
     }
     
   },
 });
 
-export const { setGenerateItineraryForId } = itinerarySlice.actions;
+export const {
+  setGenerateItineraryForId,
+  clearGenerateItineraryForId,
+} = itinerarySlice.actions;
 
 export default itinerarySlice.reducer;

@@ -11,6 +11,9 @@ import { IconWrapper } from "../ui/icon-wrapper";
 import { LogOut } from "lucide-react";
 import { logout } from "@/services/client/auth.client";
 import { clearUser } from "@/redux/slices/auth.slice";
+import { clearTripsData } from "@/redux/slices/trip.slice";
+import { clearGenerateItineraryForId } from "@/redux/slices/itinerary.slice";
+import { clearCreditsState } from "@/redux/slices/credit.slice";
 import { appToastError } from "@/lib/errors/toast-error";
 import { useAppDispatch } from "@/redux/hooks";
 
@@ -36,6 +39,9 @@ const Sidebar = () => {
     try {
       await logout();
       dispatch(clearUser());
+      dispatch(clearTripsData());
+      dispatch(clearGenerateItineraryForId());
+      dispatch(clearCreditsState());
       router.replace("/login");
     } catch (error) {
       appToastError(error);

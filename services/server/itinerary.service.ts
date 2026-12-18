@@ -84,7 +84,9 @@ export async function updateItineraryStatusAsFailed(
     where: {
       id: tripId,
       userId,
-      itineraryStatus: "GENERATING",
+      itineraryStatus: {
+        in: ["PENDING", "GENERATING"],
+      },
     },
     data: {
       itineraryStatus: "FAILED",

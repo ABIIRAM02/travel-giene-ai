@@ -1,18 +1,12 @@
 import { User } from "@/lib/generated/prisma/client";
 import { api } from "@/utils/api";
+import { profileSelect } from "@/utils/types";
 import { LoginInput, RegisterInput } from "@/validators/auth.schema";
 
-export interface AuthUser {
-  id: string;
-  name: string;
-  email: string;
-  credits: number;
-  plan: string;
-}
 
 interface AuthResponse {
   message: string;
-  user: AuthUser;
+  user: profileSelect;
 }
 
 export async function login(data: LoginInput) {
@@ -39,4 +33,11 @@ export async function getCurrentUser() {
   return api<AuthResponse>("/api/auth/me", {
     method: "GET",
   });
+}
+
+export async function updateUserById(data:any){
+  return api("/api/user" , {
+    method:'PATCH',
+    body:JSON.stringify(data)
+  })
 }

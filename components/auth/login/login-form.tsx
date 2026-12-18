@@ -9,10 +9,12 @@ import { login } from "@/services/client/auth.client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { redirectDestination } from "@/utils/login-helper";
 import { appToastError } from "@/lib/errors/toast-error";
+import { useQueryClient } from "@tanstack/react-query";
 
 const Loginform = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const query = useQueryClient();
 
   const {
     register,
@@ -25,6 +27,7 @@ const Loginform = () => {
   const onSubmit = async (data: LoginInput) => {
     try {
       await login(data);
+      query.invalidateQueries({ queryKey: ["me"] });
       redirectDestination(searchParams, router);
     } catch (err) {
       appToastError(err);
