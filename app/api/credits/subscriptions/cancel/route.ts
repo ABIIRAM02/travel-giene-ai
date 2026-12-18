@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { getAuthenticatedUserId } from "@/utils/auth-check";
 import { SubscriptionStatus } from "@/lib/generated/prisma/enums";
+import { NotFoundError } from "@/lib/errors/not-found-error";
+import { ConflictError } from "@/lib/errors/conflict-error";
+import { AppError } from "@/lib/errors/app-error";
 
 export async function POST() {
   try {
@@ -15,20 +18,14 @@ export async function POST() {
     });
 
     if (!localSubscription || !localSubscription.stripeSubscriptionId) {
-      return NextResponse.json(
-        { message: "No active subscription found." },
-        { status: 404 },
-      );
+      throw new NotFoundError("No active subscription found.");
     }
 
     if (
       localSubscription.status === SubscriptionStatus.CANCELED ||
       localSubscription.status === SubscriptionStatus.EXPIRED
     ) {
-      return NextResponse.json(
-        { message: "Your subscription is already canceled." },
-        { status: 400 },
-      );
+      throw new ConflictError("Your subscription is already canceled.");
     }
 
     // 3. Retrieve latest Stripe subscription
@@ -40,10 +37,7 @@ export async function POST() {
       subscription.status === "canceled" ||
       subscription.status === "incomplete_expired"
     ) {
-      return NextResponse.json(
-        { message: "Your subscription is no longer active." },
-        { status: 400 },
-      );
+      throw new ConflictError("Your subscription is no longer active.");
     }
 
     // 4. Check if cancellation is already scheduled
@@ -52,9 +46,9 @@ export async function POST() {
         message: "Subscription cancellation is already scheduled.",
         cancelAtPeriodEnd: true,
         subscriptionEndsAt:
-        new Date(
-          subscription.items.data[0].current_period_end * 1000,
-        ).toISOString() ?? null,
+          new Date(
+            subscription.items.data[0].current_period_end * 1000,
+          ).toISOString() ?? null,
       });
     }
 
@@ -87,6 +81,7 @@ export async function POST() {
       },
       data: {
         cancelAtPeriodEnd: true,
+        status: SubscriptionStatus.SCHEDULED_CANCELLATION,
       },
     });
 
@@ -100,6 +95,17 @@ export async function POST() {
     });
   } catch (error) {
     console.error("Subscription cancellation error:", error);
+
+    if (error instanceof AppError) {
+      return NextResponse.json(
+        {
+          message: error.message,
+        },
+        {
+          status: error.statusCode,
+        },
+      );
+    }
 
     return NextResponse.json(
       { message: "Unable to cancel subscription. Please try again." },

@@ -23,6 +23,8 @@ enum CreditTransactionType {
 
 enum SubscriptionStatus {
   ACTIVE
+  SCHEDULED_CANCELLATION
+  SCHEDULED_DOWNGRADE
   CANCELED
   PAST_DUE
   INCOMPLETE

@@ -1,8 +1,8 @@
-import { AuthUser } from "@/services/client/auth.client";
+import { profileSelect } from "@/utils/types";
 import { createSlice } from "@reduxjs/toolkit";
 
 interface AuthState {
-  user: AuthUser | null;
+  user: profileSelect | null;
   isLoading: boolean;
   isUserNotified: boolean;
 }

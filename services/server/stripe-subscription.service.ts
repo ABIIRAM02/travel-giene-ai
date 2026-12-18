@@ -63,6 +63,27 @@ function mapSubscriptionStatus(
   return mappedStatus;
 }
 
+function getLocalSubscriptionStatus(
+  subscription: Stripe.Subscription,
+): SubscriptionStatus {
+  const status = mapSubscriptionStatus(subscription.status);
+
+  if (
+    status === SubscriptionStatus.ACTIVE &&
+    subscription.cancel_at_period_end
+  ) {
+    return SubscriptionStatus.SCHEDULED_CANCELLATION;
+  }
+
+  return status;
+}
+
+function getPlanFromPriceId(priceId: string): Plan | undefined {
+  return Object.entries(SUBSCRIPTION_PLANS).find(
+    ([, config]) => config.stripePriceId === priceId,
+  )?.[0] as Plan | undefined;
+}
+
 export async function handleSubscriptionInvoicePaid(
   invoice: Stripe.Invoice | any,
 ) {
@@ -313,27 +334,76 @@ export async function handleSubscriptionInvoiceFailed(invoice: Stripe.Invoice) {
 export async function handleSubscriptionUpdated(
   subscription: Stripe.Subscription,
 ) {
-  // 1. Identify user and plan
+  // 1. Identify user
   const userId = subscription.metadata.userId;
-  const plan = subscription.metadata.plan as Plan;
 
   if (!userId) {
     throw new Error(`Missing userId metadata: ${subscription.id}`);
   }
 
-  if (!plan || !(plan in SUBSCRIPTION_PLANS)) {
-    throw new Error(`Invalid subscription plan: ${subscription.id}`);
-  }
-
   const customerId = getCustomerId(subscription.customer);
-  const status = mapSubscriptionStatus(subscription.status);
   const period = getSubscriptionPeriod(subscription);
 
-  // 2. Check whether the subscription change is confirmed
+  // 2. Identify current plan using active Stripe Price ID
+  const activePriceId = subscription.items.data[0]?.price.id;
+
+  if (!activePriceId) {
+    throw new Error(`Missing subscription price: ${subscription.id}`);
+  }
+
+  const activePlan = getPlanFromPriceId(activePriceId);
+
+  if (!activePlan || activePlan === Plan.FREE) {
+    throw new Error(`Invalid subscription price: ${activePriceId}`);
+  }
+
+  // 3. Determine local subscription status
+  let status = getLocalSubscriptionStatus(subscription);
+
+  // 4. Detect scheduled downgrade from Stripe Schedule
+  if (status === SubscriptionStatus.ACTIVE && subscription.schedule) {
+    const scheduleId =
+      typeof subscription.schedule === "string"
+        ? subscription.schedule
+        : subscription.schedule.id;
+
+    const schedule = await stripe.subscriptionSchedules.retrieve(scheduleId);
+
+    const currentPhase = schedule.current_phase;
+
+    if (currentPhase) {
+      const nextPhase = schedule.phases.find(
+        (phase) => phase.start_date >= currentPhase.end_date,
+      );
+
+      if (nextPhase) {
+        const nextPrice = nextPhase.items[0]?.price;
+
+        const nextPriceId =
+          typeof nextPrice === "string" ? nextPrice : nextPrice?.id;
+
+        if (nextPriceId) {
+          const nextPlan = getPlanFromPriceId(nextPriceId);
+
+          if (
+            nextPlan &&
+            SUBSCRIPTION_PLANS[nextPlan as keyof typeof SUBSCRIPTION_PLANS]
+              .amount <
+              SUBSCRIPTION_PLANS[activePlan as keyof typeof SUBSCRIPTION_PLANS]
+                .amount
+          ) {
+            status = SubscriptionStatus.SCHEDULED_DOWNGRADE;
+          }
+        }
+      }
+    }
+  }
+
+  // 5. Check whether the subscription change is confirmed
   const isChangeConfirmed =
     status === SubscriptionStatus.ACTIVE && !subscription.pending_update;
 
-  // 3. Update local subscription
+  // 6. Update local subscription
   await prisma.$transaction(async (tx) => {
     const existingSubscription = await tx.subscription.findUnique({
       where: { userId },
@@ -356,25 +426,27 @@ export async function handleSubscriptionUpdated(
         userId,
         stripeCustomerId: customerId,
         stripeSubscriptionId: subscription.id,
-        plan,
+        plan: activePlan,
         status,
         ...period,
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
       },
 
       update: {
-        ...(isChangeConfirmed && { plan }),
+        ...(isChangeConfirmed && { plan: activePlan }),
         status,
         ...period,
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
       },
     });
 
-    // 4. Update user plan only after confirmation
+    // 7. Update user plan only after confirmation
     if (isChangeConfirmed) {
       await tx.user.update({
         where: { id: userId },
-        data: { plan },
+        data: {
+          plan: activePlan,
+        },
       });
     }
   });

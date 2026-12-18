@@ -5,6 +5,7 @@ import {
   cancelSubscription,
   changeSubscription,
   manageSubscription,
+  resumeSubscription,
 } from "@/services/client/subscripe.client";
 import { useEffect, useRef, useState } from "react";
 import BillingModal from "./billing-modal";
@@ -16,6 +17,8 @@ import { useUserPoll } from "@/hooks/use-user-poll";
 import { setIsUserNotified } from "@/redux/slices/auth.slice";
 import dynamic from "next/dynamic";
 import { updateUserById } from "@/services/client/auth.client";
+import { profileSelect } from "@/utils/types";
+import { cn } from "@/lib/utils";
 
 const AvailablePlanAction = dynamic<{ actionText: string }>(
   () =>
@@ -24,13 +27,25 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
     }: {
       actionText: string;
     }) {
-      const user = useAppSelector((state) => state.auth.user) as any;
+      const user = useAppSelector((state) => state.auth.user) as profileSelect;
 
-      const { plan, isProfileUpdated } = user || { isProfileUpdated: false };
+      const {
+        plan,
+        isProfileUpdated,
+        subscription: { cancelAtPeriodEnd, status },
+      } = user || {
+        plan: "",
+        isProfileUpdated: "",
+        subscription: { cancelAtPeriodEnd: "" },
+      };
 
       const currentPlan = plan;
 
       const actionTextInUpperCase = actionText.toLocaleUpperCase();
+
+      const isCurrentPlanScheduled =
+        status.toLocaleLowerCase().includes("scheduled") &&
+        currentPlan === actionTextInUpperCase;
 
       const planDetails =
         SUBSCRIPTION_PLANS[
@@ -47,11 +62,16 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
 
       useUserPoll(enableUserPoll, setEnableUserPoll);
 
-      console.log({actionTextInUpperCase, currentPlan})
-
       const handleSubscription = async () => {
         try {
-          if (
+          if (isCurrentPlanScheduled) {
+            const response = await resumeSubscription();
+            appToast.success({
+              title: response.message,
+              description: `Your ${actionText} subscription is active again. Enjoy all your premium benefits without interruption!`,
+              closeButton: true,
+            });
+          } else if (
             currentPlan !== "FREE" &&
             ["EXPLORER", "ADVENTURER"].includes(actionTextInUpperCase)
           ) {
@@ -81,7 +101,6 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
             currentPlan !== "FREE" &&
             actionTextInUpperCase === "FREE"
           ) {
-            console.log('triggered')
             const response = await cancelSubscription();
             appToast.success({
               title: response.message,
@@ -114,7 +133,14 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
       }, []);
 
       const handleDialog = () => {
-        if (actionTextInUpperCase === "ADVENTURER") {
+        if (isCurrentPlanScheduled) {
+          setSelectedPack({
+            title: `Resume Subscription`,
+            description: `Your ${planDetails.name} subscription is scheduled for cancellation. Resume your subscription to make changes to your plan.`,
+            action: null,
+            actionText: "Resume",
+          });
+        } else if (actionTextInUpperCase === "ADVENTURER") {
           setSelectedPack({
             title: `Upgrade to ${actionText} Plan`,
             description: `Switch to ${planDetails.credits} monthly credits for ₹${planDetails.amount / 100}/month. Your upgrade takes effect immediately with prorated billing.`,
@@ -148,13 +174,33 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
       return (
         <>
           <button
-            className={` ${currentPlan === actionTextInUpperCase && "bg-primary/50 text-primary-foreground font-medium"} inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 w-full rounded-lg mt-auto`}
-            disabled={currentPlan === actionTextInUpperCase}
+            className={cn(
+              // 1. Base classes shared across states
+              "h-9 px-4 py-2 w-full rounded-lg mt-auto inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer transition-colors [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 disabled:pointer-events-none disabled:opacity-50  disabled:cursor-not-allowed",
+
+              // 2. Conditional branch
+              isCurrentPlanScheduled
+                ? "hover:text-primary hover:border-primary text-accent-foreground border-2 border-accent-foreground"
+                : [
+                    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
+                    currentPlan === actionTextInUpperCase
+                      ? "bg-primary/50 text-primary-foreground font-medium"
+                      : "",
+                  ],
+            )}
+            disabled={
+              (status.toLocaleLowerCase().includes("scheduled") &&
+                currentPlan !== actionTextInUpperCase) ||
+              (currentPlan === actionTextInUpperCase &&
+                !status.toLocaleLowerCase().includes("scheduled"))
+            }
             onClick={handleDialog}
           >
-            {currentPlan === actionTextInUpperCase
-              ? "Current Plan"
-              : "Switch to " + actionText}
+            {isCurrentPlanScheduled
+              ? `Resume ${actionText} Plan`
+              : currentPlan === actionTextInUpperCase
+                ? "Current Plan"
+                : "Switch to " + actionText}
           </button>
           <BillingModal
             selectedInfo={selectedPack}

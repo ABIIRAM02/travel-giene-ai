@@ -3,7 +3,7 @@ import { api } from "@/utils/api";
 interface ManageSubscriptionRes {
     checkoutUrl: string
 }
-interface CancelSubscriptionRes {
+interface CancelOrResumeSubscription {
     message: string
     subscriptionEndsAt: Date | null
 }
@@ -30,7 +30,13 @@ export const changeSubscription = async (selectedPlan: string) => {
 };
 
 export const cancelSubscription = async () => {
-  return api<CancelSubscriptionRes>("/api/credits/subscriptions/cancel", {
+  return api<CancelOrResumeSubscription>("/api/credits/subscriptions/cancel", {
     method: "POST",
   });
 };
+
+export const resumeSubscription = async () => {
+  return api<CancelOrResumeSubscription>("/api/credits/subscriptions/resume", {
+    method: "PATCH",
+  });
+}

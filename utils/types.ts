@@ -1,5 +1,16 @@
+import { Subscription } from "@/lib/generated/prisma/client";
 import { CreditTransactionType } from "@/lib/generated/prisma/enums";
 import { Itinerary } from "@/validators/itinerary.schema";
+
+export interface profileSelect {
+  id: string;
+  name: string;
+  email: string;
+  credits: number;
+  plan: string;
+  isProfileUpdated: boolean;
+  subscription: Subscription
+}
 
 export type tripSelect = {
   id: string;

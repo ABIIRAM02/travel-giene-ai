@@ -60,7 +60,7 @@ export async function PATCH(request: NextRequest) {
 
     if (
       !localSubscription?.stripeSubscriptionId ||
-      localSubscription.status !== SubscriptionStatus.ACTIVE
+      (localSubscription.status !== SubscriptionStatus.ACTIVE && localSubscription.status !== SubscriptionStatus.SCHEDULED_DOWNGRADE)
     ) {
       throw new NotFoundError("Active subscription not found");
     }
