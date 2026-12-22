@@ -36,7 +36,7 @@ export async function POST(
 
     const tripData: any = await updateItineraryStatusAsGenerating(id, userId);
 
-    const { itinerary, weather } = await generateItinerary(tripData);
+    const { itinerary, weather } = await generateItinerary({trip: tripData, abortSignal: request.signal});
 
     const itineraryValidation = validateGeneratedItinerary(itinerary, tripData);
 

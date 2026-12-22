@@ -1,24 +1,20 @@
 "use client";
 
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import {
-  cancelSubscription,
-  changeSubscription,
-  manageSubscription,
-  resumeSubscription,
-} from "@/services/client/subscripe.client";
+import { useAppSelector } from "@/redux/hooks";
 import { useEffect, useRef, useState } from "react";
 import BillingModal from "./billing-modal";
 import { SUBSCRIPTION_PLANS } from "@/utils/constants";
 import { appToast } from "../ui/toaster";
-import { capitaliseString, formattedDate } from "@/utils/helpers";
 import { appToastError } from "@/lib/errors/toast-error";
-import { useUserPoll } from "@/hooks/use-user-poll";
-import { setIsUserNotified } from "@/redux/slices/auth.slice";
 import dynamic from "next/dynamic";
 import { updateUserById } from "@/services/client/auth.client";
 import { profileSelect } from "@/utils/types";
 import { cn } from "@/lib/utils";
+import { useResumeSubscription } from "@/hooks/subscription/use-resume-subscription";
+import { useCancelSubscription } from "@/hooks/subscription/use-cancel-subscription";
+import { useManageSubscription } from "@/hooks/subscription/use-manage-subscription";
+import { useChangeSubscription } from "@/hooks/subscription/use-change-subscription";
+import InfoModal from "../ui/custom/info-modal";
 
 const AvailablePlanAction = dynamic<{ actionText: string }>(
   () =>
@@ -32,12 +28,11 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
       const {
         plan,
         isProfileUpdated,
-        subscription: { cancelAtPeriodEnd, status },
       } = user || {
         plan: "",
         isProfileUpdated: "",
-        subscription: { cancelAtPeriodEnd: "" },
       };
+      const status = user?.subscription?.status ?? "";
 
       const currentPlan = plan;
 
@@ -52,7 +47,6 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
           actionTextInUpperCase as keyof typeof SUBSCRIPTION_PLANS
         ];
 
-      const [enableUserPoll, setEnableUserPoll] = useState<boolean>(false);
       const [selectedPack, setSelectedPack] = useState<{
         title: string;
         description: string;
@@ -60,55 +54,43 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
         actionText: string;
       } | null>(null);
 
-      useUserPoll(enableUserPoll, setEnableUserPoll);
+      const [modal, setModal] = useState<{
+        open: boolean;
+        title: string;
+        description: string;
+      }>({
+        open: false,
+        title: "",
+        description: "",
+      });
+
+      const { mutate: handleResume } = useResumeSubscription(setModal);
+      const { mutate: handleCancel } = useCancelSubscription(setModal);
+      const { mutate: handleMange } = useManageSubscription();
+      const { mutate: handleChange } = useChangeSubscription(setModal);
 
       const handleSubscription = async () => {
         try {
           if (isCurrentPlanScheduled) {
-            const response = await resumeSubscription();
-            appToast.success({
-              title: response.message,
-              description: `Your ${actionText} subscription is active again. Enjoy all your premium benefits without interruption!`,
-              closeButton: true,
-            });
+            handleResume();
           } else if (
             currentPlan !== "FREE" &&
             ["EXPLORER", "ADVENTURER"].includes(actionTextInUpperCase)
           ) {
-            const response = await changeSubscription(actionTextInUpperCase);
-
-            if (response.changeType === "DOWNGRADE") {
-              appToast.success({
-                title: response.message,
-                description: `Your plan will switch to ${capitaliseString(response.plan, true)} on ${formattedDate(response.effectiveDate as Date)}. You'll keep your current benefits until then.`,
-                closeButton: true,
-              });
-            } else if (response.changeType === "UPGRADE") {
-              appToast.info({
-                title: response.message,
-                description: "Your profile will be updated shortly",
-                closeButton: true,
-              });
-              setEnableUserPoll(true);
-            }
+            handleChange(actionTextInUpperCase);
           } else if (
             currentPlan === "FREE" &&
             ["EXPLORER", "ADVENTURER"].includes(actionTextInUpperCase)
           ) {
-            const response = await manageSubscription(actionTextInUpperCase);
-            window.location.href = response.checkoutUrl;
+            handleMange(actionTextInUpperCase);
           } else if (
             currentPlan !== "FREE" &&
             actionTextInUpperCase === "FREE"
           ) {
-            const response = await cancelSubscription();
-            appToast.success({
-              title: response.message,
-              description: `Your plan will switch to ${actionText} on ${formattedDate(response.subscriptionEndsAt as Date)}. You'll keep your current benefits until then.`,
-              closeButton: true,
-            });
+            handleCancel(actionText);
           }
         } catch (err: any) {
+          console.log('triggered', err)
           setSelectedPack(null);
           appToastError(err);
         } finally {
@@ -117,20 +99,14 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
       };
 
       const notifyUserPlanChange = async () => {
-        appToast.success({
+        setModal({
+          open: true,
           title: `Upgraded to ${currentPlan}`,
           description:
             "Your plan has been upgraded and your new monthly credit allowance is ready to use.",
-          closeButton: true,
         });
         await updateUserById({ isProfileUpdated: false });
       };
-
-      useEffect(() => {
-        if (isProfileUpdated && actionTextInUpperCase === "ADVENTURER") {
-          notifyUserPlanChange();
-        }
-      }, []);
 
       const handleDialog = () => {
         if (isCurrentPlanScheduled) {
@@ -171,6 +147,12 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
         }
       };
 
+      useEffect(() => {
+        if (isProfileUpdated && actionTextInUpperCase === "ADVENTURER") {
+          notifyUserPlanChange();
+        }
+      }, []);
+
       return (
         <>
           <button
@@ -206,6 +188,12 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
             selectedInfo={selectedPack}
             setSelectedInfo={setSelectedPack}
             handleOnconfirm={handleSubscription}
+          />
+          <InfoModal
+            open={modal.open}
+            onOpenChange={(open) => setModal((prev) => ({ ...prev, open }))}
+            title={modal.title}
+            description={modal.description}
           />
         </>
       );

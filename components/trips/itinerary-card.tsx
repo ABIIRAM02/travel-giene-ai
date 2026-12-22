@@ -4,8 +4,14 @@ import { appToast } from "../ui/toaster";
 import { Trash2 } from "lucide-react";
 import { tripSelect } from "@/utils/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { useGenerateItinerary } from "@/hooks/use-generate-itinerary";
+import {
+  abortGenerateItinerary,
+  useGenerateItinerary,
+} from "@/hooks/use-generate-itinerary";
 import Image from "next/image";
+import { clearGenerateItineraryForId } from "@/redux/slices/itinerary.slice";
+import { useAppDispatch } from "@/redux/hooks";
+import { ImageWithFallback } from "../ui/custom/image-with-fallback";
 
 interface itineraryProps {
   tripData: tripSelect;
@@ -19,6 +25,8 @@ const ItineraryCard = ({ tripData }: itineraryProps) => {
   const generateMutation = useGenerateItinerary();
   const router = useRouter();
 
+  const dispatch = useAppDispatch();
+
   const handleOpenItinerary = () => {
     router.push(`/dashboard/my-trips/${id}`);
   };
@@ -27,8 +35,13 @@ const ItineraryCard = ({ tripData }: itineraryProps) => {
     generateMutation.mutate(id);
   };
 
+  const handleCancelItinerary = () => {
+    abortGenerateItinerary(id);
+  };
+
   const handleTripDelete = async () => {
     const { message } = await deleteTripById(id);
+    dispatch(clearGenerateItineraryForId());
     queryClient.invalidateQueries({ queryKey: ["trips"] });
     appToast.success({
       title: message,
@@ -36,18 +49,27 @@ const ItineraryCard = ({ tripData }: itineraryProps) => {
     });
   };
 
-  if(!imageData.thumbnailUrl) return;
+  const isGenerating = itineraryStatus === "GENERATING";
+
+  const handleClick = () => {
+    if (itineraryStatus === "COMPLETED") return handleOpenItinerary();
+    if (itineraryStatus === "FAILED") return handleRetry();
+    if (isGenerating) return handleCancelItinerary();
+  };
+
+  // if (!imageData.thumbnailUrl) return;
 
   return (
     <section className="w-full shrink-0 rounded-2xl flex flex-col h-80 hover-lift md:w-[calc((100%-3rem)/3)] border border-border bg-card group ">
       <div className="h-48 border rounded-t-2xl relative bg-sidebar-accent overflow-hidden">
-      <div className="absolute z-2 h-full w-full bg-linear-to-t from-black/55 via-black/10 to-transparent"/>
-        <Image
+        <div className="absolute z-2 h-full w-full bg-linear-to-t from-black/55 via-black/10 to-transparent" />
+        <ImageWithFallback
           src={imageData.thumbnailUrl}
           alt={`${destination} image`}
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-105"
           sizes="calc((100% - 3rem) / 3)"
+          loading="lazy"
         />
         <div className="absolute right-5 top-5 z-10">
           <button
@@ -67,15 +89,24 @@ const ItineraryCard = ({ tripData }: itineraryProps) => {
       <div className="flex-1 border rounded-b-2xl p-4 flex flex-col justify-between">
         <span className="text-center">{travelGroup}</span>
         <button
-          disabled={
-            itineraryStatus !== "COMPLETED" && itineraryStatus !== "FAILED"
-          }
-          onClick={
-            itineraryStatus === "FAILED" ? handleRetry : handleOpenItinerary
-          }
-          className="p-3 font-semibold rounded-full w-full bg-secondary cursor-pointer"
+          type="button"
+          disabled={itineraryStatus === "PENDING"}
+          onClick={handleClick}
+          className={`p-3 group font-semibold rounded-full w-full cursor-pointer transition-colors ${
+            isGenerating
+              ? "bg-secondary hover:bg-red-500 hover:text-white"
+              : "bg-secondary"
+          }`}
         >
-          {itineraryStatus === "COMPLETED" ? "Open itinerary" : itineraryStatus}
+          <span className={isGenerating ? "group-hover:hidden" : ""}>
+            {itineraryStatus === "COMPLETED"
+              ? "Open itinerary"
+              : itineraryStatus}
+          </span>
+
+          {isGenerating && (
+            <span className="hidden group-hover:inline">Cancel</span>
+          )}
         </button>
       </div>
     </section>

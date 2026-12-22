@@ -4,7 +4,7 @@ import AvailablePlanAction from "./available-plan-action";
 
 const AvailablePlan = () => {
   return (
-    <section className="flex flex-col gap-3 mt-5">
+    <section id="available-plans-section" className="flex flex-col gap-3 mt-5">
       <div className="flex items-end justify-between">
         <div className="flex flex-col gap-1">
           <h2 className="text-xl ">Available Plans</h2>
@@ -42,7 +42,7 @@ const AvailablePlan = () => {
 
             <div className="flex flex-col gap-1 border-b pb-4">
               <div className="flex gap-1 items-end">
-                <h2 className="text-3xl">{plan.price}</h2>
+                <h2 className="text-3xl">₹{plan.price}</h2>
                 <span className="text-sm text-muted-foreground">/ month</span>
               </div>
               <p className="text-muted-foreground">{plan.description}</p>

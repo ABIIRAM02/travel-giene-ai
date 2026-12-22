@@ -5,9 +5,9 @@ import useAuthUser from "@/hooks/use-auth-user";
 
 const AuthProvider = ({ children }: { children: ReactNode }) => {
   
-  const {isLoading} = useAuthUser();
+  const {isError} = useAuthUser();
 
-  return <div>{isLoading ? <span>Loading</span> : children}</div>;
+  return <div>{isError ? "Something went wrong" : children}</div>;
 };
 
 export default AuthProvider;

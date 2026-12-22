@@ -6,6 +6,7 @@ import { appToastError } from "@/lib/errors/toast-error";
 import { appToast } from "../ui/toaster";
 import { useWeatherFetch } from "@/hooks/use-weather-fetch";
 import { useState } from "react";
+import { useAppSelector } from "@/redux/hooks";
 
 interface weatherSliderCardProps {
   sliderRef: any;
@@ -33,6 +34,8 @@ const WeatherSliderCard = ({
 
   const [weatherData, setWeatherDays] = useState(weatherDays);
 
+  const user = useAppSelector((state) => state.auth.user)
+
   const handleRetry = async () => {
     try {
       const { data }: any = await refetch();
@@ -49,10 +52,11 @@ const WeatherSliderCard = ({
     }
   };
 
+
   return (
       <Slider label="Daily weather forecast" className="mt-4" ref={sliderRef}>
         {!isFetching ? (
-          weatherData?.map((day: WeatherForecastDay, index: number) =>
+          weatherData.length > 0 ? weatherData?.map((day: WeatherForecastDay, index: number) =>
             day.date ? (
               <SliderItem key={day.date}>
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-secondary/70 p-3">
@@ -91,7 +95,7 @@ const WeatherSliderCard = ({
                 </span>
               </SliderItem>
             ),
-          )
+          ) : <span className="text-xs text-muted-foreground" >No data available {user?.plan === "FREE" ? "on Free Plan" : ""} </span>
         ) : (
           <span>Fetching...</span>
         )}

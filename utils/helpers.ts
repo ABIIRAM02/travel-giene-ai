@@ -9,13 +9,13 @@ export function getTodayIST(): string {
 }
 
 export const formattedDate = (date: Date) => {
-  return new Date(date).toLocaleDateString("en-IN", {
+  return new Date(date).toLocaleDateString("en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
 };
 
-export const capitaliseString = (word:string, isWordUppercase:boolean) => {
+export const capitaliseString = (word:string, isWordUppercase:boolean = true) => {
   return isWordUppercase ? word.charAt(0) + word.slice(1).toLocaleLowerCase() : word.charAt(0).toLocaleUpperCase() + word.slice(1)
 }

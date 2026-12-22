@@ -4,6 +4,7 @@ import {
   Gem,
   HeartPlus,
   LayoutDashboard,
+  Map,
   Mountain,
   Parasol,
   Plane,
@@ -105,6 +106,7 @@ export const AVAILABLE_PLANS = [
     iconName: Ticket,
     header: "Free",
     price: 0,
+    credits: 10,
     description: "10 initial credits",
     list: [
       "Basic AI itinerary generation",
@@ -120,6 +122,7 @@ export const AVAILABLE_PLANS = [
     iconName: Sparkles,
     header: "Explorer",
     price: 449,
+    credits: 100,
     description: "100 monthly subscription credits",
     list: [
       "Everything in Free",
@@ -132,9 +135,10 @@ export const AVAILABLE_PLANS = [
     iconStyle: "bg-accent text-accent-foreground",
   },
   {
-    iconName: Compass,
+    iconName: Map,
     header: "Adventurer",
     price: 699,
+    credits: 300,
     description: "300 monthly subscription credits",
     list: [
       "Everything in Explorer",
@@ -184,16 +188,15 @@ export const CREDIT_PACKS = {
 } as const;
 
 export const SUBSCRIPTION_PLANS = {
- 
   EXPLORER: {
     name: "Explorer",
-    amount: 44900, // ₹199 in paise
+    amount: 44900, // ₹449 in paise
     credits: 100,
     stripePriceId: process.env.STRIPE_EXPLORER_PRICE_ID!,
   },
   ADVENTURER: {
     name: "Adventurer",
-    amount: 69900, // ₹399 in paise
+    amount: 69900, // ₹699 in paise
     credits: 300,
     stripePriceId: process.env.STRIPE_ADVENTURER_PRICE_ID!,
   },

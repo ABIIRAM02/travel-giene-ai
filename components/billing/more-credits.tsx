@@ -59,7 +59,7 @@ const MoreCredits = () => {
   }, [data, session_id, previousId, dispatch]);
 
   return (
-    <section className="mt-5 flex flex-col gap-3">
+    <section className="mt-5 flex flex-col gap-3" id="purchanse-credits-section">
       <div className="flex flex-col gap-1">
         <h2 className="text-xl ">Need More Credits?</h2>
         <p className="text-muted-foreground">

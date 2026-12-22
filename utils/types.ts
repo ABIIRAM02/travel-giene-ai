@@ -6,7 +6,8 @@ export interface profileSelect {
   id: string;
   name: string;
   email: string;
-  credits: number;
+  subscriptionCredits: number;
+  purchasedCredits: number;
   plan: string;
   isProfileUpdated: boolean;
   subscription: Subscription

@@ -1,3 +1,4 @@
+import InfoModal from "../ui/custom/info-modal";
 import AvailablePlan from "./available-plan";
 import CurrentPlan from "./current-plan";
 import DiaplayCredits from "./display-credits";

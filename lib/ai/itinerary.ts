@@ -9,7 +9,13 @@ import { getLivePlaces } from "../live-data/places";
 import { LivePlace, tripSelect, WeatherForecastResult } from "@/utils/types";
 import { getWeatherForecast } from "../live-data/weather";
 
-export async function generateItinerary(trip: tripSelect) {
+export async function generateItinerary({
+  trip,
+  abortSignal,
+}: {
+  trip: tripSelect;
+  abortSignal: AbortSignal;
+}) {
   const routeEstimationTool = tool({
     description:
       "Calculate driving distances and durations between ordered itinerary stops, grouped by day. Never calculate routes between different days.",
@@ -119,6 +125,8 @@ export async function generateItinerary(trip: tripSelect) {
 
   const { output } = await generateText({
     model: models.smart,
+
+    abortSignal,
 
     output: Output.object({
       schema: itinerarySchema,

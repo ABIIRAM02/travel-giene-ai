@@ -1,5 +1,3 @@
-
-
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
@@ -21,7 +19,7 @@ export async function PATCH() {
     });
 
     if (!localSubscription?.stripeSubscriptionId) {
-      throw new NotFoundError("No active subscription found.")
+      throw new NotFoundError("No active subscription found.");
     }
 
     // 3. Retrieve Stripe subscription
@@ -34,23 +32,65 @@ export async function PATCH() {
       subscription.status === "canceled" ||
       subscription.status === "incomplete_expired"
     ) {
-      throw new ConflictError("This subscription has already ended. Please subscribe again.")
+      throw new ConflictError(
+        "This subscription has already ended. Please subscribe again.",
+      );
     }
 
-    // 5. Check whether cancellation is scheduled
-    if (!subscription.cancel_at_period_end) {
-      // Keep local DB synchronized
-      if (localSubscription.cancelAtPeriodEnd) {
-        await prisma.subscription.update({
-          where: { userId },
-          data: { cancelAtPeriodEnd: false },
-        });
+    // 5. Handle scheduled downgrade
+    if (localSubscription.status === SubscriptionStatus.SCHEDULED_DOWNGRADE) {
+      const scheduleId =
+        typeof subscription.schedule === "string"
+          ? subscription.schedule
+          : subscription.schedule?.id;
+
+      if (!scheduleId) {
+        throw new ConflictError("No scheduled downgrade found on Stripe.");
       }
 
-      throw new ConflictError("Your subscription is already active.")
+      // Release scheduled downgrade
+      await stripe.subscriptionSchedules.release(scheduleId);
+
+      return NextResponse.json({
+        message: "Your subscription has been resumed successfully.",
+        cancelAtPeriodEnd: false,
+      });
     }
 
-    // 6. Resume subscription in Stripe
+    // 6. Handle scheduled cancellation
+    if (
+      localSubscription.status === SubscriptionStatus.SCHEDULED_CANCELLATION
+    ) {
+      if (!subscription.cancel_at_period_end) {
+        throw new ConflictError("Your subscription is already active.");
+      }
+
+      // Resume subscription in Stripe
+      const updatedSubscription = await stripe.subscriptions.update(
+        subscription.id,
+        {
+          cancel_at_period_end: false,
+        },
+      );
+
+      return NextResponse.json({
+        message: "Subscription resumed successfully.",
+        cancelAtPeriodEnd: false,
+        subscriptionEndsAt: updatedSubscription.items.data[0]
+          ?.current_period_end
+          ? new Date(
+              updatedSubscription.items.data[0].current_period_end * 1000,
+            ).toISOString()
+          : null,
+      });
+    }
+
+    // 7. Already active
+    if (!subscription.cancel_at_period_end) {
+      throw new ConflictError("Your subscription is already active.");
+    }
+
+    // 8. Fallback: Resume subscription in Stripe
     const updatedSubscription = await stripe.subscriptions.update(
       subscription.id,
       {
@@ -58,24 +98,13 @@ export async function PATCH() {
       },
     );
 
-    // 7. Update local subscription
-    await prisma.subscription.update({
-      where: { userId },
-      data: {
-        cancelAtPeriodEnd: false,
-        status: SubscriptionStatus.ACTIVE,
-      },
-    });
-
-    // 8. Get subscription end date
-    const currentPeriodEnd =
-      updatedSubscription.items.data[0]?.current_period_end;
-
     return NextResponse.json({
       message: "Subscription resumed successfully.",
       cancelAtPeriodEnd: false,
-      subscriptionEndsAt: currentPeriodEnd
-        ? new Date(currentPeriodEnd * 1000).toISOString()
+      subscriptionEndsAt: updatedSubscription.items.data[0]?.current_period_end
+        ? new Date(
+            updatedSubscription.items.data[0].current_period_end * 1000,
+          ).toISOString()
         : null,
     });
   } catch (error) {
