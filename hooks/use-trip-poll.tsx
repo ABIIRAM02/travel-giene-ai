@@ -27,5 +27,7 @@ export function useTripPoll() {
 
       return 3000;
     },
+
+     meta: { isPolling: true },
   });
 }

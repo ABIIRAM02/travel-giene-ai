@@ -1,12 +1,14 @@
 import { generateItinerary } from "@/lib/ai/itinerary";
 import { validateGeneratedItinerary } from "@/lib/ai/validate-itinerary";
 import { AppError } from "@/lib/errors/app-error";
+import { deductCredits, refundCredits } from "@/services/server/credit.service";
 import {
   updateItinerary,
   updateItineraryStatusAsFailed,
   updateItineraryStatusAsGenerating,
 } from "@/services/server/itinerary.service";
 import { getAuthenticatedUserId } from "@/utils/auth-check";
+import { ITINERARY_GENERATION_COST } from "@/utils/constants";
 import { NextResponse } from "next/server";
 
 export async function POST(
@@ -15,15 +17,26 @@ export async function POST(
 ) {
   const { id } = await params;
 
+  const generationAttemptId = crypto.randomUUID();
+
   let userId;
+
+  let generationTransactionId: string | null = null;
 
   try {
     userId = await getAuthenticatedUserId();
 
+    const transaction = await deductCredits(
+      userId,
+      ITINERARY_GENERATION_COST,
+      generationAttemptId,
+    );
+
+    generationTransactionId = transaction.id;
+
     const tripData: any = await updateItineraryStatusAsGenerating(id, userId);
 
-    const { itinerary, weather } =
-      await generateItinerary(tripData);
+    const { itinerary, weather } = await generateItinerary({trip: tripData, abortSignal: request.signal});
 
     const itineraryValidation = validateGeneratedItinerary(itinerary, tripData);
 
@@ -51,6 +64,14 @@ export async function POST(
         await updateItineraryStatusAsFailed(id, userId);
       } catch (statusError) {
         console.error("Failed to update itinerary status:", statusError);
+      }
+
+      if (generationTransactionId) {
+        try {
+          await refundCredits(userId, generationTransactionId);
+        } catch (statusError) {
+          console.error("Failed to refund credits:", statusError);
+        }
       }
     }
 

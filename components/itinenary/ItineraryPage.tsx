@@ -149,14 +149,14 @@ const ItineraryPage = () => {
                   <section className="flex gap-5 items-center">
                     <div className="flex flex-col gap-1 w-15 ">
                       <h5 className="text-xs font-semibold tabular-nums">
-                        {formatTime(spot.time)}
+                        {formatTime(spot?.time)}
                       </h5>
                       <span className="text-[11px] text-muted-foreground capitalize">
                         {spot.type}
                       </span>
                     </div>
 
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent mt-2">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent ">
                       <Icon type={spot.type} />
                     </div>
 

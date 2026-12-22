@@ -11,16 +11,29 @@ import { IconWrapper } from "../ui/icon-wrapper";
 import { LogOut } from "lucide-react";
 import { logout } from "@/services/client/auth.client";
 import { clearUser } from "@/redux/slices/auth.slice";
+import { clearTripsData } from "@/redux/slices/trip.slice";
+import {
+  clearGenerateItineraryForId,
+  setIsToastDisplayed,
+} from "@/redux/slices/itinerary.slice";
+import { clearCreditsState } from "@/redux/slices/credit.slice";
 import { appToastError } from "@/lib/errors/toast-error";
-import { useAppDispatch } from "@/redux/hooks";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import { useQueryClient } from "@tanstack/react-query";
+import { persistor } from "@/redux/store";
 
 const Sidebar = () => {
+  const isToastDisplayed = useAppSelector(
+    (state) => state.itinerary.isToastDisplayed,
+  );
   const [selected, setSelected] = useState("Dashboard");
   const router = useRouter();
   const dispatch = useAppDispatch();
 
   const generateMutation = useGenerateItinerary();
   const tripPollQuery = useTripPoll();
+
+  const queryClient = useQueryClient();
 
   const handleOptionSelect = (option: string) => {
     setSelected(option);
@@ -35,7 +48,14 @@ const Sidebar = () => {
   const handleLogout = async () => {
     try {
       await logout();
-      dispatch(clearUser());
+      // 1. Clear persisted state from localStorage ("trip-giene-root")
+      await persistor.purge();
+      
+      // 2. Reset all Redux slices back to initialState
+      dispatch({ type: "auth/logout" });
+
+      // 3. Clear all cached TanStack Query data (["me"], ["trips"], etc.)
+      queryClient.clear();
       router.replace("/login");
     } catch (error) {
       appToastError(error);
@@ -45,6 +65,7 @@ const Sidebar = () => {
   useEffect(() => {
     switch (tripPollQuery?.data?.trip?.itineraryStatus) {
       case "PENDING": {
+        dispatch(setIsToastDisplayed(false));
         appToast.info({
           title: "Ready to generate",
           description: "Your itinerary is about to be created.",
@@ -62,28 +83,38 @@ const Sidebar = () => {
         break;
       }
       case "COMPLETED": {
-        appToast.success({
-          title: "Itinerary Ready!",
-          description:
-            "Your personalized itinerary has been generated successfully.",
-          duration: 15000,
-          closeButton: true,
-        });
+        if (!isToastDisplayed) {
+          appToast.success({
+            title: "Itinerary Ready!",
+            description:
+              "Your personalized itinerary has been generated successfully.",
+            duration: 15000,
+            closeButton: true,
+          });
+          dispatch(setIsToastDisplayed(true));
+          break;
+        }
         break;
       }
       case "FAILED": {
-        appToast.error({
-          title: "Error",
-          description:
-            "Something went wrong while creating your itinerary. Please try again.",
-          action: {
-            label: "Retry",
-            onClick: () => {
-              generateMutation.mutate(tripPollQuery?.data?.trip?.id as string);
+        if (!isToastDisplayed) {
+          appToast.error({
+            title: "Error",
+            description:
+              "Itinerary generation failed. Please try again.",
+            action: {
+              label: "Retry",
+              onClick: () => {
+                generateMutation.mutate(
+                  tripPollQuery?.data?.trip?.id as string,
+                );
+              },
             },
-          },
-          closeButton: true,
-        });
+            closeButton: true,
+          });
+          dispatch(setIsToastDisplayed(true));
+          break;
+        }
         break;
       }
       default:
@@ -124,7 +155,7 @@ const Sidebar = () => {
               width: "17px",
             }}
           />
-          <span className="text-xs" >Sign out</span>
+          <span className="text-xs">Sign out</span>
         </div>
       </div>
     </main>

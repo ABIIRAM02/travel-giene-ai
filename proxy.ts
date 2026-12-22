@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authRoute } from "./utils/constants";
+import { AUTH_ROUTE } from "./utils/constants";
 import { verifyToken } from "./lib/jwt";
 import { clearAuthCookie } from "./utils/auth-cookie";
 
@@ -7,7 +7,7 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const authCookie = request.cookies.get("token");
 
-  const isAuthPage = authRoute.includes(pathname);
+  const isAuthPage = AUTH_ROUTE.includes(pathname);
   const isProtectedRoute = pathname.startsWith("/dashboard");
 
   if (!authCookie && isProtectedRoute) {

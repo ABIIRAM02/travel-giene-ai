@@ -4,7 +4,7 @@ import { useAppSelector } from "@/redux/hooks";
 import React from "react";
 
 const DashboardNav = () => {
-  const user = useAppSelector((state) => state.auth.user);
+  const user:any = useAppSelector((state) => state.auth.user);
 
   return (
     <main className="px-5 py-2 flex justify-between items-center border h-16 fixed w-[calc(100%-100%/6)] top-0 bg-background/85 backdrop-blur-xl z-20">
@@ -20,7 +20,7 @@ const DashboardNav = () => {
       </div>
       <section className="flex items-center gap-4">
         <div className="flex justify-center items-center gap-2 p-2 border rounded-full">
-          <h4 className="font-semibold">{user?.credits}</h4>
+          <h4 className="font-semibold">{user?.purchasedCredits + user?.subscriptionCredits}</h4>
           <span className="text-gray-500 text-xs">credits</span>
         </div>
         {user?.plan === "FREE" ? (

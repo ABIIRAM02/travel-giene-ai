@@ -1,14 +1,16 @@
-import { AuthUser } from "@/services/client/auth.client";
+import { profileSelect } from "@/utils/types";
 import { createSlice } from "@reduxjs/toolkit";
 
 interface AuthState {
-  user: AuthUser | null;
+  user: profileSelect | null;
   isLoading: boolean;
+  isUserNotified: boolean;
 }
 
 const initialState: AuthState = {
   user: null,
   isLoading: true,
+  isUserNotified: false
 };
 
 const authSlice = createSlice({
@@ -18,6 +20,10 @@ const authSlice = createSlice({
 
     setUser(state, action) {
       state.user = action.payload;
+    },
+
+    setIsUserNotified(state) {
+        state.isUserNotified = false;
     },
 
     clearUser(state) {
@@ -31,6 +37,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { setUser, clearUser, setLoading } = authSlice.actions;
+export const { setUser, clearUser, setLoading, setIsUserNotified } = authSlice.actions;
 
 export default authSlice.reducer;

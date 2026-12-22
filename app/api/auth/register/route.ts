@@ -42,6 +42,8 @@ export async function POST(request: Request) {
 
     return response;
   } catch (error) {
+
+    console.log({error})
     if (error instanceof AppError) {
       return NextResponse.json(
         {

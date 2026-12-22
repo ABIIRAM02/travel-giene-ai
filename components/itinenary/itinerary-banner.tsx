@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Calendar, Users, Wallet, MapPinned, MapPin } from "lucide-react";
 import { IconWrapper } from "../ui/icon-wrapper";
+import { ImageWithFallback } from "../ui/custom/image-with-fallback";
 
 const Tablets = ({ travelStyle }: { travelStyle: string }) => {
   return (
@@ -76,7 +77,7 @@ const ItineraryBanner = ({ tripData }: any) => {
     <section className="mt-4 overflow-hidden h-96 w-full rounded-2xl border border-border shadow-sm flex flex-col">
       <div className="flex-1 relative">
         <div className="-z-9 absolute h-full w-full bg-linear-to-t from-black/25 via-black/10 to-transparent" />
-        <Image
+        <ImageWithFallback
           src={coverUrl}
           alt={`${destination} image`}
           fill

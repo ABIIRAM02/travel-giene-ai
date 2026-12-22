@@ -2,7 +2,7 @@
 import { useAppSelector } from "@/redux/hooks";
 import ItineraryCard from "./itinerary-card";
 import { useTripPoll } from "@/hooks/use-trip-poll";
-import { useTripFetch } from "@/hooks/use-trips-fetch";
+import { useTripsFetch } from "@/hooks/use-trips-fetch";
 import { tripSelect } from "@/utils/types";
 
 const ItineraryCardWrapper = () => {
@@ -13,7 +13,7 @@ const ItineraryCardWrapper = () => {
 
   const tripPollQuery = useTripPoll();
 
-  const { data, isLoading, error } = useTripFetch();
+  const { data, isLoading, error } = useTripsFetch();
 
   return (
     <section className="flex w-full flex-wrap gap-5 my-10">

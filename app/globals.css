@@ -9,7 +9,7 @@
   --font-inter: var(--font-inter);
   --font-poppins: var(--font-poppins);
   --text-xs: 0.8rem; /* 13px */
-  --text-sm: 15px;
+  --text-sm: 14px;
   --text-xs--line-height: 1.25rem;
 }
 
@@ -103,7 +103,7 @@
 
   --chart-1: oklch(0.552 0.208 262);
   --chart-2: oklch(0.7 0.15 195);
-  --chart-3: oklch(0.72 0.17 145);
+  --chart-3: oklch(0.64 0.17 145);
   --chart-4: oklch(0.75 0.16 65);
   --chart-5: oklch(0.65 0.22 330);
 
@@ -213,9 +213,9 @@
   h2,
   h3,
   h4 {
-    @apply font-poppins;
     letter-spacing: -0.028em;
     font-weight: 600;
+    font-family: var(--font-display);
   }
 
   input[type="number"]::-webkit-inner-spin-button,

@@ -5,6 +5,7 @@ import ReduxProvider from "@/redux/provider";
 import AuthProvider from "@/components/auth/auth-provider";
 import Providers from "./providers";
 import { Toaster } from "@/components/ui/sonner";
+import GlobelLoader from "@/components/ui/custom/globel-loader";
 
 export const metadata: Metadata = {
   title: "Travel Genie AI",
@@ -24,6 +25,7 @@ export default function RootLayout({
         <Providers>
           <ReduxProvider>
             <AuthProvider>
+              <GlobelLoader />
               {children}
               <Toaster />
             </AuthProvider>
