@@ -84,11 +84,12 @@ export async function loginUser(data: LoginInput) {
     throw new UnauthorisedError("Email or password is not correct");
   }
 
+  if (!user.password) {
+    throw new UnauthorisedError("Email or password is not correct");
+  }
+
   // compare password
-  const isPasswordValid = await comparePassword(
-    data.password,
-    user.password,
-  );
+  const isPasswordValid = await comparePassword(data.password, user.password);
 
   if (!isPasswordValid) {
     throw new UnauthorisedError("Email or password is not correct");
@@ -96,11 +97,74 @@ export async function loginUser(data: LoginInput) {
 
   // Return created user
   return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      plan: user.plan,
-      subscriptionCredits: user.subscriptionCredits,
-      purchasedCredits: user.purchasedCredits,
-    };
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    plan: user.plan,
+    subscriptionCredits: user.subscriptionCredits,
+    purchasedCredits: user.purchasedCredits,
+  };
+}
+
+export async function findOrCreateGoogleUser(data: {
+  googleId: string;
+  email: string;
+  name: string;
+}) {
+  // 1. Check whether Google account already exists
+  const existingGoogleUser = await prisma.user.findUnique({
+    where: {
+      googleId: data.googleId,
+    },
+  });
+
+  if (existingGoogleUser) {
+    return existingGoogleUser;
+  }
+
+  // 2. Check whether email already exists
+  const existingEmailUser = await prisma.user.findUnique({
+    where: {
+      email: data.email,
+    },
+  });
+
+  if (existingEmailUser) {
+    // Link Google account to existing user
+    return prisma.user.update({
+      where: {
+        id: existingEmailUser.id,
+      },
+      data: {
+        googleId: data.googleId,
+      },
+    });
+  }
+
+  // 3. Create new user and allocate credits atomically
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        name: data.name,
+        email: data.email,
+        googleId: data.googleId,
+        subscriptionCredits: FREE_ALLOCATION_CREDITS,
+      },
+    });
+
+    await tx.creditTransaction.create({
+      data: {
+        userId: user.id,
+        creditChanges: FREE_ALLOCATION_CREDITS,
+        amount: 0,
+        type: CreditTransactionType.REGISTRATION,
+        description: "Free Registration Credits",
+        referenceId: `free-registration:${user.id}`,
+        subscriptionDelta: FREE_ALLOCATION_CREDITS,
+        purchasedDelta: 0,
+      },
+    });
+
+    return user;
+  });
 }
