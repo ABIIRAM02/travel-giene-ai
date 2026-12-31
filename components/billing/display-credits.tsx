@@ -55,7 +55,7 @@ const DiaplayCredits = () => {
       >
         <div className="flex justify-between items-center w-full text-xs">
           <span className="inline-flex items-center rounded bg-accent px-4 py-1 text-[11px] font-semibold text-accent-foreground">
-            { capitaliseString(user?.plan) }
+            { user?.plan ? capitaliseString(user?.plan) : '' }
           </span>
           <p className="text-muted-foreground">
             Resets on {user?.subscription ? formattedDate(user?.subscription?.currentPeriodEnd as Date) : "--"}

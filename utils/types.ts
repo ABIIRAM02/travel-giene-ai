@@ -1,6 +1,7 @@
 import { Subscription } from "@/lib/generated/prisma/client";
 import { CreditTransactionType } from "@/lib/generated/prisma/enums";
 import { Itinerary } from "@/validators/itinerary.schema";
+import { DefaultSession } from "next-auth";
 
 export interface profileSelect {
   id: string;
@@ -10,7 +11,7 @@ export interface profileSelect {
   purchasedCredits: number;
   plan: string;
   isProfileUpdated: boolean;
-  subscription: Subscription
+  subscription: Subscription;
 }
 
 export type tripSelect = {
@@ -96,7 +97,6 @@ export type OsrmMultiRouteResponse = {
   }[];
 };
 
-
 export type WeatherForecastDay = {
   date: string;
   dayOfWeek: string;
@@ -112,25 +112,49 @@ export type WeatherForecastResult = {
 };
 
 export type CreditTransaction = {
-    transactions: {
-        id: string;
-        type: CreditTransactionType;
-        createdAt: Date;
-        amount: number;
-        description: string | null;
-        subscriptionDelta: number;
-        purchasedDelta: number;
-        creditChanges: number
-    }[];
-    pagination: {
-        page: number;
-        limit: number;
-        total: number;
-        totalPages: number;
-    };
-}
+  transactions: {
+    id: string;
+    type: CreditTransactionType;
+    createdAt: Date;
+    amount: number;
+    description: string | null;
+    subscriptionDelta: number;
+    purchasedDelta: number;
+    creditChanges: number;
+  }[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
 
 export type TransactionResponse = {
-  message:string;
-  creditTransactions: CreditTransaction
+  message: string;
+  creditTransactions: CreditTransaction;
+};
+
+declare module "next-auth" {
+  interface Session {
+    user: {
+      id: string;
+    } & DefaultSession["user"];
+  }
+}
+
+declare module "next-auth/jwt" {
+  interface JWT {
+    userId: string;
+  }
+}
+
+declare module "next-auth" {
+  interface Session {
+    user: {
+      id: string;
+    } & DefaultSession["user"];
+
+    provider?: string;
+  }
 }

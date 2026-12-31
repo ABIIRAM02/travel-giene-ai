@@ -20,7 +20,7 @@ const Planner = () => {
         <div className="flex flex-col gap-1 my-3">
           <h2 className="text-3xl font-medium">Design your perfect trip</h2>
           <p className="text-gray-500">
-            Tell TravelGenie where you dream of going. We'll do the rest.
+            Tell TripGenie where you dream of going. We'll do the rest.
           </p>
         </div>
         <PlannerForm />

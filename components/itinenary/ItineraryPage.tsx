@@ -249,7 +249,7 @@ const ItineraryPage = () => {
           )}
 
           <section className="flex flex-col gap-1 p-6">
-            <h4 className="font-semibold">Ask TravelGenie</h4>
+            <h4 className="font-semibold">Ask TripGenie</h4>
             <span className="text-xs text-muted-foreground">
               Want a slower day 3, or swap dinners for street food? Regenerate
               any day instantly.

@@ -13,7 +13,7 @@ import storage from "redux-persist/lib/storage";
 import { rootReducer } from "./reducers/root-reducer";
 
 const persistConfig = {
-  key: "trip-giene-root",
+  key: "trip-genie-root",
   storage,
   whitelist: ["trip", "itinerary", "credits", "auth"],
 };
