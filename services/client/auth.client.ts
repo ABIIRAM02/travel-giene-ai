@@ -3,7 +3,6 @@ import { api } from "@/utils/api";
 import { profileSelect } from "@/utils/types";
 import { LoginInput, RegisterInput } from "@/validators/auth.schema";
 
-
 interface AuthResponse {
   message: string;
   user: profileSelect;
@@ -35,9 +34,21 @@ export async function getCurrentUser() {
   });
 }
 
-export async function updateUserById(data:any){
-  return api("/api/user" , {
-    method:'PATCH',
-    body:JSON.stringify(data)
-  })
+export async function updateUserById(data: any) {
+  return api("/api/user", {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteUser() {
+  return api(`/api/user`, {
+    method: "DELETE",
+  });
+}
+
+export async function authExchange() {
+  return api<{ message: string }>("/api/auth/exchange", {
+    method: "POST",
+  });
 }

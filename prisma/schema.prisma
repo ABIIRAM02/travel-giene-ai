@@ -74,27 +74,28 @@ model Trip {
   imagePhotographer   String?
   imagePhotographerUrl String?
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
   name      String
-  password  String
+  password  String?
+  googleId  String?  @unique
 
   plan                Plan @default(FREE)
   isProfileUpdated    Boolean @default(false)
-  subscriptionCredits Int  @default(0)
-  purchasedCredits    Int  @default(0)
+  subscriptionCredits Int     @default(0)
+  purchasedCredits    Int     @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  trips               Trip[]
-  subscription        Subscription?
-  payments            Payment[]
-  creditTransactions  CreditTransaction[]
+  trips              Trip[]
+  subscription       Subscription?
+  payments           Payment[]
+  creditTransactions CreditTransaction[]
 }
 
 model CreditTransaction {
@@ -113,7 +114,7 @@ model CreditTransaction {
 
   createdAt DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }
@@ -136,7 +137,7 @@ model Subscription {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Payment {
@@ -156,7 +157,7 @@ model Payment {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([stripeCustomerId])

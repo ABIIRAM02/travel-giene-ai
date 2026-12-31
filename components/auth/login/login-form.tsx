@@ -10,6 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { redirectDestination } from "@/utils/login-helper";
 import { appToastError } from "@/lib/errors/toast-error";
 import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Lock, User } from "lucide-react";
 
 const Loginform = () => {
   const router = useRouter();
@@ -45,6 +46,7 @@ const Loginform = () => {
         type="email"
         id="login-email"
         error={errors.email?.message}
+        Icon={User}
         {...register("email")}
       />
       <Input
@@ -53,6 +55,7 @@ const Loginform = () => {
         type="password"
         id="login-password"
         error={errors.password?.message}
+        Icon={Lock}
         {...register("password")}
       />
 
@@ -62,10 +65,14 @@ const Loginform = () => {
       </div>
       <button
         disabled={isSubmitting}
-        className="w-full rounded-full bg-neutral-800 text-base py-3 text-white cursor-pointer"
+        className="group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-medium text-background shadow-sm transition-transform hover:scale-[1.01] cursor-pointer"
       >
-        Sign in
+        <span>Sign in</span>
+        <ArrowRight className="transition-transform group-hover:translate-x-0.5 h-4 w-4" />
       </button>
+      <span className="text-xs fixed bottom-7 ml-24">
+        © 2026 TripGenie AI. All rights reserved.
+      </span>
     </form>
   );
 };

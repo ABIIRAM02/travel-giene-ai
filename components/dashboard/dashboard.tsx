@@ -1,10 +1,11 @@
 import React from "react";
 import GradintWrapper from "../ui/gradient-wrapper";
+import { Sparkles } from "lucide-react";
 
 const Dashboard = () => {
 
   const option = {
-    icon: 'L',
+    icon: Sparkles,
     name: 'Plan a new trip'
   }
 

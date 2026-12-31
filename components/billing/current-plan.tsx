@@ -5,7 +5,7 @@ import { CreditCard, Ticket, X } from "lucide-react";
 import { IconWrapper } from "../ui/icon-wrapper";
 import { profileSelect } from "@/utils/types";
 import { useAppSelector } from "@/redux/hooks";
-import { capitaliseString, formattedDate } from "@/utils/helpers";
+import { formattedDate } from "@/utils/helpers";
 import { AVAILABLE_PLANS, SUBSCRIPTION_PLANS } from "@/utils/constants";
 import { useRef } from "react";
 import { useTransactionsFetch } from "@/hooks/use-transactions-fetch";
@@ -21,9 +21,13 @@ const CurrentPlan = () => {
   };
 
   const currentPlan =
-    AVAILABLE_PLANS[getPlan[user.plan as keyof typeof getPlan]];
+    AVAILABLE_PLANS[getPlan[user?.plan as keyof typeof getPlan]];
 
-  const { credits, header, price } = currentPlan;
+  const { credits, header, price } = currentPlan || {
+    credits: "",
+    header: "",
+    price: "",
+  };
 
   type PlanStatus = {
     status: string;
@@ -59,7 +63,9 @@ const CurrentPlan = () => {
     return STATUS_CONFIG[normalizedStatus] ?? { status, color: "chart-1" };
   };
 
-  const { status, color } = getCurrentPlanStatus(user?.subscription?.status) || {status : "", color: ""};
+  const { status, color } = getCurrentPlanStatus(
+    user?.subscription?.status,
+  ) || { status: "", color: "" };
 
   const scrollToSection = () => {
     const element = document.getElementById("available-plans-section");
@@ -73,8 +79,8 @@ const CurrentPlan = () => {
           return acc + 5;
         }
 
-        if(data.description.includes("Refund")){
-          return acc - 5
+        if (data.description.includes("Refund")) {
+          return acc - 5;
         }
         return acc;
       },
@@ -92,14 +98,16 @@ const CurrentPlan = () => {
           </p>
         </div>
 
-        { statusDotColor[color] && <span
-          className={`mr-5 inline-flex items-center gap-1.5 rounded-full ${statusBgColor[color]} px-4 py-1 text-xs font-semibold`}
-        >
+        {statusDotColor[color] && (
           <span
-            className={`h-1.5 w-1.5 rounded-full ${statusDotColor[color]} animate-caret-blink`}
-          ></span>{" "}
-          {status}
-        </span>}
+            className={`mr-5 inline-flex items-center gap-1.5 rounded-full ${statusBgColor[color]} px-4 py-1 text-xs font-semibold`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${statusDotColor[color]} animate-caret-blink`}
+            ></span>{" "}
+            {status}
+          </span>
+        )}
       </div>
 
       <div className="bg-card p-6 rounded-3xl border border-border shadow-sm">
@@ -109,7 +117,11 @@ const CurrentPlan = () => {
               <div
                 className={`rounded-full h-12 w-12 flex items-center justify-center bg-secondary-foreground/90 text-secondary`}
               >
-                <currentPlan.iconName className="h-6 w-6" />
+                {currentPlan?.iconName ? (
+                  <currentPlan.iconName className="h-6 w-6" />
+                ) : (
+                  ""
+                )}
               </div>
 
               <div>
@@ -124,7 +136,11 @@ const CurrentPlan = () => {
                   Next billing date
                 </p>
                 <h2 className="text-sm">
-                  {user?.subscription ? formattedDate(user?.subscription?.currentPeriodEnd as Date) : "--"}
+                  {user?.subscription
+                    ? formattedDate(
+                        user?.subscription?.currentPeriodEnd as Date,
+                      )
+                    : "--"}
                 </h2>
               </div>
               <div className="w-56 flex flex-col gap-0.5">
@@ -148,7 +164,7 @@ const CurrentPlan = () => {
               </button>
               <button
                 onClick={scrollToSection}
-                disabled={user.plan === "FREE"}
+                disabled={user?.plan === "FREE"}
                 className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent h-9 px-4 py-2 rounded-lg text-muted-foreground hover:text-destructive"
               >
                 <X className="h-4 w-4" />
@@ -169,13 +185,17 @@ const CurrentPlan = () => {
                 </div>
                 <Progress
                   value={getUsedCredits()}
-                  max={currentPlan.credits}
+                  max={currentPlan?.credits}
                   className="w-full max-w-sm"
                 ></Progress>
 
                 <p className="text-muted-foreground text-xs">
                   Resets on{" "}
-                  {user?.subscription ? formattedDate(user?.subscription?.currentPeriodEnd as Date) : "--"}
+                  {user?.subscription
+                    ? formattedDate(
+                        user?.subscription?.currentPeriodEnd as Date,
+                      )
+                    : "--"}
                 </p>
               </div>
             </div>

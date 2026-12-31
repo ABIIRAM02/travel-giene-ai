@@ -101,7 +101,7 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
       const notifyUserPlanChange = async () => {
         setModal({
           open: true,
-          title: `Upgraded to ${currentPlan}`,
+          title: `Upgraded to ${actionText}`,
           description:
             "Your plan has been upgraded and your new monthly credit allowance is ready to use.",
         });

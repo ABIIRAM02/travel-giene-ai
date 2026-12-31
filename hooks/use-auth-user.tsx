@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const useAuthUser = () => {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
-  const enabled = !["/login", "/register"].includes(pathname);
+  const enabled = !["/login", "/register", "/"].includes(pathname);
 
 
   return useQuery({

@@ -11,7 +11,7 @@ interface ImageWithFallbackProps extends Omit<ImageProps, "src"> {
 
 export function ImageWithFallback({
   src,
-  fallbackSrc = "/images/trip-giene-fallback-image.jpg", // Put this inside your /public/images/ folder
+  fallbackSrc = "/images/trip-genie-fallback-image.jpg", // Put this inside your /public/images/ folder
   alt,
   ...props
 }: ImageWithFallbackProps) {
