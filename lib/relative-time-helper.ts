@@ -1,8 +1,8 @@
 
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNowStrict } from "date-fns";
 
 export function getRelativeTime(date: Date | string) {
-  return formatDistanceToNow(new Date(date), {
+  return formatDistanceToNowStrict(new Date(date), {
     addSuffix: true,
   });
 }

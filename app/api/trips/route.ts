@@ -8,6 +8,7 @@ import {
 } from "@/services/server/trip.service";
 import { getDestinationPhotos } from "@/services/server/unsplash.service";
 import { getAuthenticatedUserId } from "@/utils/auth-check";
+import { capitaliseString } from "@/utils/helpers";
 import { tripSchema } from "@/validators/trip.schema";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
       userId,
       type: "TRIP",
       title: "Trip Created",
-      subtitle: trip.destination,
+      subtitle: capitaliseString(trip.destination, false),
     });
 
     return NextResponse.json(

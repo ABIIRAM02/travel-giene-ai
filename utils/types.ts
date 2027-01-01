@@ -39,6 +39,15 @@ export type tripSelect = {
   departureTime: string;
 };
 
+export type recentTripsSelect = {
+    destination: string;
+    title: string;
+    budget: number;
+    travelGroup: string;
+    createdAt: string;
+    thumbnailUrl: string;
+}
+
 export interface tripResponse {
   message: string;
   trip?: tripSelect;
@@ -47,6 +56,12 @@ export interface tripResponse {
 export interface tripsResponse {
   message: string;
   trips: tripSelect[];
+}
+
+export interface recentTripsResponse {
+  message: string;
+  totalTrips:number;
+  recentTrips: recentTripsSelect[];
 }
 
 export type PlaceCandidate = {

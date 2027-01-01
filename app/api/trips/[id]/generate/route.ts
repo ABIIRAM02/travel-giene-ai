@@ -8,6 +8,7 @@ import {
   updateItineraryStatusAsFailed,
   updateItineraryStatusAsGenerating,
 } from "@/services/server/itinerary.service";
+import { updateTrip } from "@/services/server/trip.service";
 import { getAuthenticatedUserId } from "@/utils/auth-check";
 import { ITINERARY_GENERATION_COST } from "@/utils/constants";
 import { NextResponse } from "next/server";
@@ -51,6 +52,8 @@ export async function POST(
     if (!itineraryValidation.valid) {
       throw new Error(itineraryValidation.errors.join(", "));
     }
+
+    await updateTrip(id, userId, { title : itinerary.mainTitle })
 
     await updateItinerary(id, userId, itinerary, weather);
 

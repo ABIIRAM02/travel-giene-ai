@@ -102,6 +102,7 @@ export const tripUpdateSchema = tripSchema
   .extend({
     ...tripImageSchema.shape,
     weather: weatherForecastResultSchema.optional(),
+    title: z.string().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field is required to update",

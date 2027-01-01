@@ -51,3 +51,12 @@ export const activitySelect = {
   type: true,
   createdAt: true,
 };
+
+export const recentTripsSelect = {
+    destination: true,
+    title: true,
+    budget: true,
+    travelGroup: true,
+    createdAt: true,
+    thumbnailUrl: true
+}

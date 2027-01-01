@@ -38,6 +38,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Input } from "../ui/input";
+import { useQueryClient } from "@tanstack/react-query";
 
 const PlannerForm = () => {
   const {
@@ -55,6 +56,7 @@ const PlannerForm = () => {
 
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
 
   const [travelStyleCollection, setTravelStyleCollection] =
     useState(TRAVEL_STYLE);
@@ -76,6 +78,7 @@ const PlannerForm = () => {
       const {
         trip: { id },
       }: any = await generateTrip(data);
+      queryClient.invalidateQueries({queryKey : ['recent-trips']});
       dispatch(setGenerateItineraryForId(id));
       router.push("/dashboard/my-trips");
       generateMutation.mutate(id);

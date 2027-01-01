@@ -3,7 +3,7 @@
 
 import { useAppSelector } from "@/redux/hooks";
 import { fetchTripById } from "@/services/client/trip.client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useTripPoll() {
 

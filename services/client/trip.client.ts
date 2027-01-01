@@ -1,7 +1,6 @@
 import { api } from "@/utils/api";
-import { tripResponse, tripsResponse } from "@/utils/types";
+import { recentTripsResponse, tripResponse, tripsResponse } from "@/utils/types";
 import { TripInput, TripUpdateInput } from "@/validators/trip.schema";
-
 
 export async function generateTrip(data: TripInput) {
   return api<tripResponse>("/api/trips", {
@@ -16,21 +15,27 @@ export async function fetchTrips() {
   });
 }
 
-export async function fetchTripById(id:string) {
+export async function fetchTripById(id: string) {
   return api<tripResponse>(`/api/trips/${id}`, {
     method: "GET",
   });
 }
 
-export async function deleteTripById(id:string) {
+export async function deleteTripById(id: string) {
   return api<tripResponse>(`/api/trips/${id}`, {
     method: "DELETE",
   });
 }
 
-export async function updateTripById(id:string, data: TripUpdateInput) {
+export async function updateTripById(id: string, data: TripUpdateInput) {
   return api<tripResponse>(`/api/trips/${id}`, {
     method: "PATCH",
     body: JSON.stringify(data),
+  });
+}
+
+export async function fetchRecentTrips() {
+  return api<recentTripsResponse>("/api/trips/recent", {
+    method: "GET",
   });
 }

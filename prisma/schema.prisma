@@ -56,6 +56,7 @@ enum ActivityType {
 model Trip {
   id          String   @id @default(cuid())
   destination String
+  title       String?
   days        Int
   budget      Float
 

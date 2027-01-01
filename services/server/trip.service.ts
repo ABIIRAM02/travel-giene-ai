@@ -1,8 +1,9 @@
 import { NotFoundError } from "@/lib/errors/not-found-error";
 import { prisma } from "@/lib/prisma";
-import { tripSelect } from "@/lib/prisma-selects";
+import { recentTripsSelect, tripSelect } from "@/lib/prisma-selects";
 import { TripInput, TripUpdateInput } from "@/validators/trip.schema";
 import { createActivity } from "./activity.service";
+import { capitaliseString } from "@/utils/helpers";
 
 export async function createTrip(tripData: TripInput, userId: string) {
   const trip = await prisma.trip.create({
@@ -21,10 +22,33 @@ export async function getTrips(userId: string) {
     where: {
       userId: userId,
     },
+    orderBy: {
+      createdAt: "desc",
+    },
     select: tripSelect,
   });
 
   return trip;
+}
+
+export async function getRecentTrips(userId: string) {
+  const [recentTrips, total] = await prisma.$transaction([
+    prisma.trip.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      select: recentTripsSelect,
+    }),
+
+    prisma.trip.count({
+      where: { userId },
+    }),
+  ]);
+
+  return {
+    recentTrips,
+    totalTrips: total,
+  };
 }
 
 export async function getTripById(tripId: string, userId: string) {
@@ -94,7 +118,7 @@ export async function deleteTrip(tripId: string, userId: string) {
     userId,
     type: "TRIP",
     title: "Trip Deleted",
-    subtitle: trip.destination,
+    subtitle: capitaliseString(trip.destination, false),
   });
 
   return {

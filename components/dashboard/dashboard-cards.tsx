@@ -37,10 +37,11 @@ const Card = ({
 const DashboardCards = () => {
 
   const user = useAppSelector((state) => state.auth.user);
+  const totalTrips = useAppSelector(state => state.trip.totalTrips)
 
   return (
     <section className="flex gap-4">
-      <Card title="Trips Created" value={24} Icon={Plane} />
+      <Card title="Trips Created" value={totalTrips ? totalTrips : "--"} Icon={Plane} />
       <Card
         title="Credits Remaining"
         value={
