@@ -45,9 +45,18 @@ enum ItineraryStatus {
   FAILED
 }
 
+enum ActivityType {
+  TRIP
+  ITINERARY
+  CREDIT
+  SUBSCRIPTION
+  PROFILE
+}
+
 model Trip {
   id          String   @id @default(cuid())
   destination String
+  title       String?
   days        Int
   budget      Float
 
@@ -96,6 +105,7 @@ model User {
   subscription       Subscription?
   payments           Payment[]
   creditTransactions CreditTransaction[]
+  activities Activity[]
 }
 
 model CreditTransaction {
@@ -162,4 +172,18 @@ model Payment {
   @@index([userId, createdAt])
   @@index([stripeCustomerId])
   @@index([stripeSubscriptionId])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  subtitle    String
+  type        ActivityType
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

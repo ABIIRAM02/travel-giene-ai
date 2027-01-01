@@ -19,3 +19,18 @@ export const formattedDate = (date: Date) => {
 export const capitaliseString = (word:string, isWordUppercase:boolean = true) => {
   return isWordUppercase ? word.charAt(0) + word.slice(1).toLocaleLowerCase() : word.charAt(0).toLocaleUpperCase() + word.slice(1)
 }
+
+export function getTimeBasedGreeting(userName:string): string {
+
+  const date = new Date();
+
+  const hour = date.getHours();
+
+  if (hour >= 4 && hour < 12) {
+    return `Good morning, ${userName} ✦`;
+  }
+  if (hour >= 12 && hour < 16) {
+    return `Good afternoon, ${userName} ✦`;
+  }
+  return `Good evening, ${userName} ✦`;
+}

@@ -17,7 +17,7 @@ export const transactionSelect = {
   subscriptionDelta: true,
   purchasedDelta: true,
   createdAt: true,
-  creditChanges: true
+  creditChanges: true,
 } as const;
 
 export const tripSelect = {
@@ -42,5 +42,21 @@ export const tripSelect = {
   coverUrl: true,
   imageUrl: true,
   imagePhotographer: true,
-  imagePhotographerUrl: true
+  imagePhotographerUrl: true,
 };
+
+export const activitySelect = {
+  title: true,
+  subtitle: true,
+  type: true,
+  createdAt: true,
+};
+
+export const recentTripsSelect = {
+    destination: true,
+    title: true,
+    budget: true,
+    travelGroup: true,
+    createdAt: true,
+    thumbnailUrl: true
+}

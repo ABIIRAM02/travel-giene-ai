@@ -1,4 +1,5 @@
 import { stripe } from "@/lib/stripe";
+import { createActivity } from "@/services/server/activity.service";
 import { getAuthenticatedUserId } from "@/utils/auth-check";
 import { CREDIT_PACKS } from "@/utils/constants";
 import { NextRequest, NextResponse } from "next/server";
@@ -61,6 +62,13 @@ export async function POST(request: NextRequest) {
         idempotencyKey: `credit-purchase:${userId}:${idempotencyKey}`,
       },
     );
+
+    await createActivity({
+      userId,
+      type: "CREDIT",
+      title: "Credit Purchase",
+      subtitle: `${pack.credits} credits . ₹${pack.amount / 100}` ,
+    });
 
     return NextResponse.json({
       checkoutUrl: session.url,

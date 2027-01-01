@@ -4,7 +4,7 @@ import { SIDE_BAR_OPTIONS } from "@/utils/constants";
 import GradintWrapper from "../ui/gradient-wrapper";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useTripPoll } from "@/hooks/use-trip-poll";
+import { useTripPoll } from "@/hooks/trips/use-trip-poll";
 import { appToast } from "../ui/toaster";
 import { useGenerateItinerary } from "@/hooks/use-generate-itinerary";
 import { IconWrapper } from "../ui/icon-wrapper";
@@ -78,8 +78,8 @@ const Sidebar = () => {
   };
 
   const handleHomePage = () => {
-    router.push('/');
-  }
+    router.push("/");
+  };
 
   useEffect(() => {
     switch (tripPollQuery?.data?.trip?.itineraryStatus) {
@@ -111,6 +111,7 @@ const Sidebar = () => {
             closeButton: true,
           });
           dispatch(setIsToastDisplayed(true));
+          queryClient.invalidateQueries({ queryKey: ["recent-trips"] });
           break;
         }
         break;
@@ -147,8 +148,9 @@ const Sidebar = () => {
   return (
     <main className="border-r w-1/6 h-screen fixed top-0">
       <section
-      onClick={handleHomePage}
-      className="flex gap-2 h-16 items-center border-b px-6 cursor-pointer">
+        onClick={handleHomePage}
+        className="flex gap-2 h-16 items-center border-b px-6 cursor-pointer"
+      >
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-primary shadow-glow">
           <Sparkles
             strokeWidth="2.4"
