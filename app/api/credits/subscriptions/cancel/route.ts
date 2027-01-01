@@ -6,6 +6,7 @@ import { SubscriptionStatus } from "@/lib/generated/prisma/enums";
 import { NotFoundError } from "@/lib/errors/not-found-error";
 import { ConflictError } from "@/lib/errors/conflict-error";
 import { AppError } from "@/lib/errors/app-error";
+import { createActivity } from "@/services/server/activity.service";
 
 export async function POST() {
   try {
@@ -83,6 +84,13 @@ export async function POST() {
         cancelAtPeriodEnd: true,
         status: SubscriptionStatus.SCHEDULED_CANCELLATION,
       },
+    });
+
+    await createActivity({
+      userId,
+      type: "SUBSCRIPTION",
+      title: "Subscription Cancellation",
+      subtitle: subscription.metadata.plan,
     });
 
     return NextResponse.json({

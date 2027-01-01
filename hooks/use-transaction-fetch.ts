@@ -7,8 +7,11 @@ export const useTransactionFetch = (sessionId: string) => {
     queryFn: async () => {
       return await fetchTransactionById(sessionId!);
     },
-    refetchInterval: (query:any) => {
-      return query.state.data?.transaction ? false : 2000;
+    refetchInterval: (query: any) => {
+      if (query.state.status === "error" || query.state.data?.transaction) {
+        return false;
+      }
+      return 2000;
     },
     enabled: !!sessionId,
     staleTime: Infinity, // Never re-fetch same [page, limit] unless manually invalidated

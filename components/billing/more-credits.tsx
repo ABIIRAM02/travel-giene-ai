@@ -52,7 +52,7 @@ const MoreCredits = () => {
 
       appToast.success({
         title: "Credits added to your account",
-        description: `${data.transaction.creditChanges} credits have been added to your balance.`,
+        description: `${data.transaction.creditChanges} credits has been added to your balance.`,
         closeButton: true,
       });
     }

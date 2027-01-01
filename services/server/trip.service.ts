@@ -2,6 +2,7 @@ import { NotFoundError } from "@/lib/errors/not-found-error";
 import { prisma } from "@/lib/prisma";
 import { tripSelect } from "@/lib/prisma-selects";
 import { TripInput, TripUpdateInput } from "@/validators/trip.schema";
+import { createActivity } from "./activity.service";
 
 export async function createTrip(tripData: TripInput, userId: string) {
   const trip = await prisma.trip.create({
@@ -62,8 +63,8 @@ export async function updateTrip(
     where: {
       id: tripId,
     },
-    data:{
-        ...tripData,
+    data: {
+      ...tripData,
     },
     select: tripSelect,
   });
@@ -87,6 +88,13 @@ export async function deleteTrip(tripId: string, userId: string) {
     where: {
       id: tripId,
     },
+  });
+
+  await createActivity({
+    userId,
+    type: "TRIP",
+    title: "Trip Deleted",
+    subtitle: trip.destination,
   });
 
   return {

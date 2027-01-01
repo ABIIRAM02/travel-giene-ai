@@ -135,6 +135,7 @@ export type TransactionResponse = {
   creditTransactions: CreditTransaction;
 };
 
+
 declare module "next-auth" {
   interface Session {
     user: {

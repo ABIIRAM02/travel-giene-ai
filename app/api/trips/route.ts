@@ -1,6 +1,11 @@
 import { AppError } from "@/lib/errors/app-error";
 import { formatZodErrors } from "@/lib/validation";
-import { createTrip, getTrips, updateTrip } from "@/services/server/trip.service";
+import { createActivity } from "@/services/server/activity.service";
+import {
+  createTrip,
+  getTrips,
+  updateTrip,
+} from "@/services/server/trip.service";
 import { getDestinationPhotos } from "@/services/server/unsplash.service";
 import { getAuthenticatedUserId } from "@/utils/auth-check";
 import { tripSchema } from "@/validators/trip.schema";
@@ -40,6 +45,13 @@ export async function POST(request: NextRequest) {
       console.error("Failed to fetch or save destination image:", error);
     }
 
+    await createActivity({
+      userId,
+      type: "TRIP",
+      title: "Trip Created",
+      subtitle: trip.destination,
+    });
+
     return NextResponse.json(
       {
         message: "Trip created successfully",
@@ -49,7 +61,6 @@ export async function POST(request: NextRequest) {
         status: 201,
       },
     );
-
   } catch (error) {
     if (error instanceof AppError) {
       return NextResponse.json(

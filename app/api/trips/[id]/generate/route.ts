@@ -1,6 +1,7 @@
 import { generateItinerary } from "@/lib/ai/itinerary";
 import { validateGeneratedItinerary } from "@/lib/ai/validate-itinerary";
 import { AppError } from "@/lib/errors/app-error";
+import { createActivity } from "@/services/server/activity.service";
 import { deductCredits, refundCredits } from "@/services/server/credit.service";
 import {
   updateItinerary,
@@ -23,6 +24,8 @@ export async function POST(
 
   let generationTransactionId: string | null = null;
 
+  let itineraryData;
+
   try {
     userId = await getAuthenticatedUserId();
 
@@ -36,7 +39,12 @@ export async function POST(
 
     const tripData: any = await updateItineraryStatusAsGenerating(id, userId);
 
-    const { itinerary, weather } = await generateItinerary({trip: tripData, abortSignal: request.signal});
+    const { itinerary, weather } = await generateItinerary({
+      trip: tripData,
+      abortSignal: request.signal,
+    });
+
+    itineraryData = itinerary;
 
     const itineraryValidation = validateGeneratedItinerary(itinerary, tripData);
 
@@ -45,6 +53,13 @@ export async function POST(
     }
 
     await updateItinerary(id, userId, itinerary, weather);
+
+    await createActivity({
+      userId,
+      type: "ITINERARY",
+      title: "Generated Itinerary",
+      subtitle: itinerary.mainTitle,
+    });
 
     return NextResponse.json(
       {
@@ -62,6 +77,12 @@ export async function POST(
     if (userId) {
       try {
         await updateItineraryStatusAsFailed(id, userId);
+        await createActivity({
+          userId,
+          type: "ITINERARY",
+          title: "Itinerary Generation Failed",
+          subtitle: itineraryData?.mainTitle || "--",
+        });
       } catch (statusError) {
         console.error("Failed to update itinerary status:", statusError);
       }

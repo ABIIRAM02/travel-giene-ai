@@ -15,6 +15,7 @@ import { useCancelSubscription } from "@/hooks/subscription/use-cancel-subscript
 import { useManageSubscription } from "@/hooks/subscription/use-manage-subscription";
 import { useChangeSubscription } from "@/hooks/subscription/use-change-subscription";
 import InfoModal from "../ui/custom/info-modal";
+import { useQueryClient } from "@tanstack/react-query";
 
 const AvailablePlanAction = dynamic<{ actionText: string }>(
   () =>
@@ -33,6 +34,7 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
         isProfileUpdated: "",
       };
       const status = user?.subscription?.status ?? "";
+      const query = useQueryClient();
 
       const currentPlan = plan;
 
@@ -106,6 +108,7 @@ const AvailablePlanAction = dynamic<{ actionText: string }>(
             "Your plan has been upgraded and your new monthly credit allowance is ready to use.",
         });
         await updateUserById({ isProfileUpdated: false });
+        query.invalidateQueries({ queryKey: ["me"] });
       };
 
       const handleDialog = () => {

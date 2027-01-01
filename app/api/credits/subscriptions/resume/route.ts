@@ -7,6 +7,7 @@ import { AppError } from "@/lib/errors/app-error";
 import { NotFoundError } from "@/lib/errors/not-found-error";
 import { ConflictError } from "@/lib/errors/conflict-error";
 import { SubscriptionStatus } from "@/lib/generated/prisma/enums";
+import { createActivity } from "@/services/server/activity.service";
 
 export async function PATCH() {
   try {
@@ -97,6 +98,13 @@ export async function PATCH() {
         cancel_at_period_end: false,
       },
     );
+
+    await createActivity({
+      userId,
+      type: "SUBSCRIPTION",
+      title: "Resume Subscription",
+      subtitle: subscription.metadata.plan,
+    });
 
     return NextResponse.json({
       message: "Subscription resumed successfully.",

@@ -15,6 +15,7 @@ import { BadRequestError } from "@/lib/errors/bad-request-error";
 import { Plan, SubscriptionStatus } from "@/lib/generated/prisma/enums";
 
 import { getUserById } from "@/services/server/user.service";
+import { createActivity } from "@/services/server/activity.service";
 
 export async function PATCH(request: NextRequest) {
   try {
@@ -60,7 +61,8 @@ export async function PATCH(request: NextRequest) {
 
     if (
       !localSubscription?.stripeSubscriptionId ||
-      (localSubscription.status !== SubscriptionStatus.ACTIVE && localSubscription.status !== SubscriptionStatus.SCHEDULED_DOWNGRADE)
+      (localSubscription.status !== SubscriptionStatus.ACTIVE &&
+        localSubscription.status !== SubscriptionStatus.SCHEDULED_DOWNGRADE)
     ) {
       throw new NotFoundError("Active subscription not found");
     }
@@ -87,22 +89,6 @@ export async function PATCH(request: NextRequest) {
       throw new Error("Subscription item not found");
     }
 
-    const currentPrice = subscriptionItem.price;
-
-    const productId =
-      typeof currentPrice.product === "string"
-        ? currentPrice.product
-        : currentPrice.product.id;
-
-    const priceData = {
-      currency: "inr",
-      product: productId,
-      recurring: {
-        interval: "month" as const,
-      },
-      unit_amount: selectedPlan.amount,
-    };
-
     // 6. Handle upgrade
     if (isUpgrade) {
       await stripe.subscriptions.update(subscription.id, {
@@ -121,6 +107,13 @@ export async function PATCH(request: NextRequest) {
         },
         proration_behavior: "always_invoice",
         payment_behavior: "pending_if_incomplete",
+      });
+
+      await createActivity({
+        userId,
+        type: "SUBSCRIPTION",
+        title: "Subscription Upgrade",
+        subtitle: `${currentPlan.name} to ${selectedPlan.name}`,
       });
 
       return NextResponse.json({
@@ -182,6 +175,13 @@ export async function PATCH(request: NextRequest) {
 
       throw error;
     }
+
+    await createActivity({
+      userId,
+      type: "SUBSCRIPTION",
+      title: "Subscription Downgrade",
+      subtitle: `${currentPlan.name} to ${selectedPlan.name}`,
+    });
 
     return NextResponse.json({
       message: "Downgrade scheduled",

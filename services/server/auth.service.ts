@@ -5,6 +5,7 @@ import { ConflictError } from "@/lib/errors/conflict-error";
 import { UnauthorisedError } from "@/lib/errors/unauthorised-error";
 import { FREE_ALLOCATION_CREDITS } from "@/utils/constants";
 import { CreditTransactionType } from "@/lib/generated/prisma/enums";
+import { createActivity } from "./activity.service";
 
 export async function registerUser(data: RegisterInput) {
   // Check if email already exists
@@ -50,6 +51,13 @@ export async function registerUser(data: RegisterInput) {
         purchasedCredits: true,
         createdAt: true,
       },
+    });
+
+    await createActivity({
+      userId : createdUser.id,
+      type: "SUBSCRIPTION",
+      title: "Registeration",
+      subtitle: `10 initial credits`,
     });
 
     // Record credit allocation
